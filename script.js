@@ -151,8 +151,20 @@ $("authForm").addEventListener("submit",async e=>{
   const email=$("email").value.trim(), password=$("password").value;
   let result;
   if(isSignup){
-    result=await db.auth.signUp({email,password,options:{data:{full_name:$("fullName").value.trim(),account_type:$("accountType").value}}});
-  } else result=await db.auth.signInWithPassword({email,password});
+    result = await db.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: "https://ahedabdo2014-sy.github.io/my-store/",
+        data: {
+          full_name: $("fullName").value.trim(),
+          account_type: $("accountType").value
+        }
+      }
+    });
+  } else {
+    result = await db.auth.signInWithPassword({email, password});
+  }
   if(result.error){$("authMessage").textContent=result.error.message;return;}
   if(isSignup){
     $("authMessage").textContent="تم إنشاء الحساب. إذا طُلب منك تأكيد البريد، افتح رسالة التأكيد ثم سجّل الدخول.";
