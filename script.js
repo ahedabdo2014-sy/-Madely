@@ -151,20 +151,8 @@ $("authForm").addEventListener("submit",async e=>{
   const email=$("email").value.trim(), password=$("password").value;
   let result;
   if(isSignup){
-    result = await db.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: "https://ahedabdo2014-sy.github.io/my-store/",
-        data: {
-          full_name: $("fullName").value.trim(),
-          account_type: $("accountType").value
-        }
-      }
-    });
-  } else {
-    result = await db.auth.signInWithPassword({email, password});
-  }
+    result=await db.auth.signUp({email,password,options:{data:{full_name:$("fullName").value.trim(),account_type:$("accountType").value}}});
+  } else result=await db.auth.signInWithPassword({email,password});
   if(result.error){$("authMessage").textContent=result.error.message;return;}
   if(isSignup){
     $("authMessage").textContent="تم إنشاء الحساب. إذا طُلب منك تأكيد البريد، افتح رسالة التأكيد ثم سجّل الدخول.";
@@ -214,18 +202,85 @@ document.querySelectorAll(".category").forEach(btn=>btn.addEventListener("click"
 $("langBtn").addEventListener("click",()=>{currentLanguage=currentLanguage==="ar"?"en":"ar";applyLanguage();});
 $("cartBtn").addEventListener("click",()=>{renderCart();$("cartDialog").showModal();});
 document.querySelectorAll('input[name="deliveryMethod"]').forEach(input => input.addEventListener("change", renderCart));
-$("checkoutButton").addEventListener("click", () => {
-  if (!cart.length) { $("checkoutMessage").textContent = "السلة فارغة."; return; }
-  if (!$("customerName").value.trim() || !$("customerPhone").value.trim()) {
-    $("checkoutMessage").textContent = "يرجى إدخال الاسم ورقم الهاتف.";
+$("checkoutButton").addEventListener("click", async () => {
+  const button = $("checkoutButton");
+  const message = $("checkoutMessage");
+
+  if (!cart.length) { message.textContent = "السلة فارغة."; return; }
+  if (!currentUser) {
+    message.textContent = "يرجى تسجيل الدخول أولاً قبل إرسال الطلب.";
     return;
   }
+  if (!currentProfile || currentProfile.account_type !== "buyer") {
+    message.textContent = "إتمام الطلب متاح لحسابات المشترين فقط. سجّل الدخول بحساب مشتري.";
+    return;
+  }
+
+  const customerName = $("customerName").value.trim();
+  const phone = $("customerPhone").value.trim();
+  const address = $("customerAddress").value.trim();
+  const deliveryMethod = document.querySelector('input[name="deliveryMethod"]:checked')?.value;
   const payment = document.querySelector('input[name="paymentMethod"]:checked')?.value;
-  if (payment === "online") {
-    $("checkoutMessage").textContent = "الدفع الإلكتروني غير مفعّل بعد. يلزم ربط بوابة دفع معتمدة أولًا.";
+
+  if (!customerName || !phone) {
+    message.textContent = "يرجى إدخال الاسم ورقم الهاتف.";
     return;
   }
-  $("checkoutMessage").textContent = "تم تجهيز بيانات الطلب. لم يتم إرسال الطلب أو خصم الكميات بعد؛ يلزم إعداد نظام الطلبات في قاعدة البيانات.";
+  if (deliveryMethod === "delivery" && !address) {
+    message.textContent = "يرجى إدخال عنوان التوصيل بالتفصيل.";
+    return;
+  }
+  if (deliveryMethod !== "delivery" && deliveryMethod !== "pickup") {
+    message.textContent = "يرجى اختيار طريقة استلام صحيحة.";
+    return;
+  }
+  if (payment !== "cod") {
+    message.textContent = "الدفع الإلكتروني غير مفعّل حالياً. اختر الدفع عند الاستلام.";
+    return;
+  }
+
+  // Aggregate repeated cart entries into product_id + quantity pairs.
+  const quantities = new Map();
+  for (const product of cart) {
+    const id = Number(product.id);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      message.textContent = "تعذر قراءة أحد المنتجات في السلة. أفرغ السلة وأضف المنتجات مرة أخرى.";
+      return;
+    }
+    quantities.set(id, (quantities.get(id) || 0) + 1);
+  }
+  const items = Array.from(quantities, ([product_id, quantity]) => ({ product_id, quantity }));
+
+  button.disabled = true;
+  button.textContent = "جارٍ إرسال الطلب...";
+  message.textContent = "جارٍ التحقق من الكميات وحفظ طلبك...";
+
+  try {
+    const { data, error } = await db.rpc("place_order", {
+      p_customer_name: customerName,
+      p_phone: phone,
+      p_address: address,
+      p_delivery_method: deliveryMethod,
+      p_items: items
+    });
+
+    if (error) throw error;
+    if (!data || data.success !== true || !data.order_id) {
+      throw new Error("لم نتلقَّ تأكيداً واضحاً من قاعدة البيانات. تحقق من الطلبات قبل إعادة المحاولة.");
+    }
+
+    cart = [];
+    $("cartCount").textContent = "0";
+    renderCart();
+    message.textContent = `تم إرسال طلبك بنجاح! رقم الطلب: ${data.order_id} — الإجمالي: ${money(data.total)}. الدفع عند الاستلام.`;
+    await loadProducts();
+  } catch (error) {
+    console.error("Checkout error:", error);
+    message.textContent = "تعذر إتمام الطلب: " + (error?.message || "حدث خطأ غير متوقع");
+  } finally {
+    button.disabled = false;
+    button.textContent = "إرسال الطلب";
+  }
 });
 $("clearCart").addEventListener("click",()=>{cart=[];$("cartCount").textContent="0";renderCart();});
 db.auth.onAuthStateChange(()=>{setTimeout(refreshSession,0);});
