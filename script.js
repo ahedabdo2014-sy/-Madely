@@ -35,19 +35,44 @@ function renderProducts() {
   $("productTotal").textContent = currentLanguage === "ar" ? `${shown.length} منتجات` : `${shown.length} products`;
   $("emptyMessage").hidden = shown.length !== 0;
   grid.innerHTML = shown.map(p => `
-    <article class="product-card">
+    <article class="product-card" data-details="${escapeHTML(p.id)}" tabindex="0" role="button" aria-label="عرض تفاصيل ${escapeHTML(p.name)}">
       <div class="product-image">${p.image_url ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.parentElement.textContent='🛍️'">` : "🛍️"}</div>
       <div class="product-info">
         <h3>${escapeHTML(p.name)}</h3>
         <p>${escapeHTML(p.description || (currentLanguage === "ar" ? "منتج مميز على Madely" : "A great product on Madely"))}</p>
-        <div class="product-bottom"><span class="price">${money(p.price)}</span><button class="add-cart" data-add="${escapeHTML(p.id)}">${currentLanguage === "ar" ? "أضف للسلة" : "Add to cart"}</button></div>
+        <div class="stock-label">${Number(p.quantity ?? 0) > 0 ? `المتبقي: ${Number(p.quantity)} قطعة` : "نفدت الكمية"}</div>
+        <div class="product-bottom"><span class="price">${money(p.price)}</span><button class="add-cart" data-add="${escapeHTML(p.id)}" ${Number(p.quantity ?? 0) <= 0 ? "disabled" : ""}>${currentLanguage === "ar" ? "أضف للسلة" : "Add to cart"}</button></div>
       </div>
     </article>`).join("");
-  grid.querySelectorAll("[data-add]").forEach(btn => btn.addEventListener("click", () => addToCart(btn.dataset.add)));
+  grid.querySelectorAll("[data-add]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation();
+    addToCart(btn.dataset.add);
+  }));
+  grid.querySelectorAll("[data-details]").forEach(card => {
+    const open = () => showProductDetails(card.dataset.details);
+    card.addEventListener("click", open);
+    card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  });
+}
+function showProductDetails(id) {
+  const p = products.find(item => String(item.id) === String(id));
+  if (!p) return;
+  $("productDetailsContent").innerHTML = `
+    <div class="details-image">${p.image_url ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}">` : "🛍️"}</div>
+    <h2>${escapeHTML(p.name)}</h2>
+    <p class="details-description">${escapeHTML(p.description || "لا يوجد وصف لهذا المنتج.")}</p>
+    <p class="details-price">${money(p.price)}</p>
+    <p class="stock-label">القطع المتبقية: ${Math.max(0, Number(p.quantity ?? 0))}</p>
+    <button class="primary-btn full" id="detailsAddCart" ${Number(p.quantity ?? 0) <= 0 ? "disabled" : ""}>أضف للسلة</button>`;
+  $("detailsAddCart").addEventListener("click", () => {
+    addToCart(p.id);
+    $("productDetailsDialog").close();
+  });
+  $("productDetailsDialog").showModal();
 }
 async function loadProducts() {
   setMessage(currentLanguage === "ar" ? "جاري تحميل المنتجات..." : "Loading products...");
-  const {data, error} = await db.from("products").select("id,name,description,price,image_url,category").eq("status","published").order("created_at",{ascending:false});
+  const {data, error} = await db.from("products").select("id,name,description,price,image_url,category,quantity").eq("status","published").order("created_at",{ascending:false});
   if (error) {
     setMessage(currentLanguage === "ar" ? "تعذر تحميل المنتجات. تحقق من إعدادات Supabase وسياسات القراءة." : "Could not load products. Check Supabase settings and read policies.", true);
     products = [];
@@ -60,13 +85,32 @@ async function loadProducts() {
 function addToCart(id) {
   const product = products.find(p => String(p.id) === String(id));
   if (!product) return;
+  const inCart = cart.filter(item => String(item.id) === String(id)).length;
+  if (inCart >= Number(product.quantity ?? 0)) {
+    alert("عذرًا، لا توجد كمية إضافية متاحة من هذا المنتج.");
+    return;
+  }
   cart.push(product);
   $("cartCount").textContent = cart.length;
+  renderCart();
 }
 function renderCart() {
-  $("cartItems").innerHTML = cart.length ? cart.map((p,i)=>`<div class="cart-row"><span>${escapeHTML(p.name)}</span><b>${money(p.price)}</b><button class="remove-cart" data-index="${i}" aria-label="حذف">×</button></div>`).join("") : `<p class="muted">${currentLanguage === "ar" ? "السلة فارغة." : "Your cart is empty."}</p>`;
-  $("cartTotal").textContent = (currentLanguage === "ar" ? "الإجمالي: " : "Total: ") + money(cart.reduce((sum,p)=>sum+Number(p.price||0),0));
-  $("cartItems").querySelectorAll(".remove-cart").forEach(b=>b.addEventListener("click",()=>{cart.splice(Number(b.dataset.index),1);$("cartCount").textContent=cart.length;renderCart();}));
+  $("cartItems").innerHTML = cart.length ? cart.map((p,i)=>`
+    <div class="cart-row">
+      <span>${escapeHTML(p.name)}</span>
+      <b>${money(p.price)}</b>
+      <button class="remove-cart" data-index="${i}" aria-label="حذف">×</button>
+    </div>`).join("") : `<p class="muted">السلة فارغة. يرجى اختيار بعض المنتجات لدعم Madely.</p>`;
+  const subtotal = cart.reduce((sum,p)=>sum+Number(p.price||0),0);
+  const delivery = document.querySelector('input[name="deliveryMethod"]:checked')?.value === "pickup" ? 0 : 75;
+  $("productsSubtotal").textContent = money(subtotal);
+  $("deliveryFee").textContent = money(delivery);
+  $("cartTotal").textContent = money(subtotal + (cart.length ? delivery : 0));
+  $("cartItems").querySelectorAll(".remove-cart").forEach(b=>b.addEventListener("click",()=>{
+    cart.splice(Number(b.dataset.index),1);
+    $("cartCount").textContent=cart.length;
+    renderCart();
+  }));
 }
 function applyLanguage() {
   document.documentElement.lang = currentLanguage;
@@ -140,6 +184,7 @@ $("productForm").addEventListener("submit",async e=>{
     name:$("productName").value.trim(),
     description:$("productDescription").value.trim(),
     price:Number($("productPrice").value),
+    quantity:Number($("productQuantity").value),
     category:$("productCategory").value,
     image_url:$("productImage").value.trim() || null,
     status:"pending"
@@ -156,6 +201,20 @@ document.querySelectorAll(".category").forEach(btn=>btn.addEventListener("click"
 }));
 $("langBtn").addEventListener("click",()=>{currentLanguage=currentLanguage==="ar"?"en":"ar";applyLanguage();});
 $("cartBtn").addEventListener("click",()=>{renderCart();$("cartDialog").showModal();});
+document.querySelectorAll('input[name="deliveryMethod"]').forEach(input => input.addEventListener("change", renderCart));
+$("checkoutButton").addEventListener("click", () => {
+  if (!cart.length) { $("checkoutMessage").textContent = "السلة فارغة."; return; }
+  if (!$("customerName").value.trim() || !$("customerPhone").value.trim()) {
+    $("checkoutMessage").textContent = "يرجى إدخال الاسم ورقم الهاتف.";
+    return;
+  }
+  const payment = document.querySelector('input[name="paymentMethod"]:checked')?.value;
+  if (payment === "online") {
+    $("checkoutMessage").textContent = "الدفع الإلكتروني غير مفعّل بعد. يلزم ربط بوابة دفع معتمدة أولًا.";
+    return;
+  }
+  $("checkoutMessage").textContent = "تم تجهيز بيانات الطلب. لم يتم إرسال الطلب أو خصم الكميات بعد؛ يلزم إعداد نظام الطلبات في قاعدة البيانات.";
+});
 $("clearCart").addEventListener("click",()=>{cart=[];$("cartCount").textContent="0";renderCart();});
 db.auth.onAuthStateChange(()=>{setTimeout(refreshSession,0);});
 configureAuthMode();
