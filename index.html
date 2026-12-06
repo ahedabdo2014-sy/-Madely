@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -71,24 +70,6 @@
     </section>
   </main>
 
-  <!-- أرقام التواصل -->
-  <div class="phone-contacts">
-    <a href="tel:01288618910" class="phone-contact" dir="ltr">
-      <span>01288618910</span>
-      <span class="phone-icon">☎</span>
-    </a>
-
-    <a href="tel:01202807281" class="phone-contact" dir="ltr">
-      <span>01202807281</span>
-      <span class="phone-icon">☎</span>
-    </a>
-
-    <a href="tel:01272702707" class="phone-contact" dir="ltr">
-      <span>01272702707</span>
-      <span class="phone-icon">☎</span>
-    </a>
-  </div>
-
   <footer class="footer"><div class="container footer-inner"><a href="#home" class="logo">Madely<span>.</span></a><p data-ar="سوق يجمع البائعين والمشترين في مكان واحد." data-en="A marketplace connecting sellers and buyers.">سوق يجمع البائعين والمشترين في مكان واحد.</p><span>© 2026 Madely. All rights reserved.</span></div></footer>
 
   <dialog id="authDialog" class="dialog">
@@ -114,6 +95,7 @@
       <label>اسم المنتج<input id="productName" required maxlength="100"></label>
       <label>الوصف<textarea id="productDescription" rows="3" maxlength="1000"></textarea></label>
       <label>السعر<input id="productPrice" type="number" min="0" step="0.01" required></label>
+      <label>الكمية المتاحة<input id="productQuantity" type="number" min="1" step="1" value="1" required></label>
       <label>القسم<select id="productCategory"><option value="fashion">الأزياء</option><option value="electronics">الإلكترونيات</option><option value="home">المنزل</option><option value="accessories">الإكسسوارات</option></select></label>
       <label>رابط صورة المنتج (اختياري)<input id="productImage" type="url" placeholder="https://..."></label>
       <button class="primary-btn full" type="submit">إرسال للمراجعة</button>
@@ -121,10 +103,40 @@
     <p class="form-message" id="productMessage"></p>
   </dialog>
 
+
+  <dialog id="productDetailsDialog" class="dialog product-details-dialog">
+    <form method="dialog" class="dialog-close"><button class="close-btn" aria-label="إغلاق">×</button></form>
+    <div id="productDetailsContent"></div>
+  </dialog>
+
   <dialog id="cartDialog" class="dialog">
     <form method="dialog" class="dialog-close"><button class="close-btn" aria-label="إغلاق">×</button></form>
-    <h2>سلة المشتريات</h2><div id="cartItems" class="cart-items"></div><p class="cart-total" id="cartTotal">الإجمالي: 0</p><button id="clearCart" class="secondary-btn full" type="button">إفراغ السلة</button>
-    <p class="muted">السلة الحالية محفوظة في هذه الصفحة فقط؛ إتمام الدفع غير مفعّل بعد.</p>
+    <h2>🛒 سلة المشتريات</h2>
+    <div id="cartItems" class="cart-items"></div>
+    <section class="checkout-section">
+      <h3>طريقة الاستلام والتوصيل</h3>
+      <label class="choice-row"><span><input type="radio" name="deliveryMethod" value="delivery" checked> توصيل للمنزل</span><b>75 ج.م</b></label>
+      <label class="choice-row"><span><input type="radio" name="deliveryMethod" value="pickup"> الاستلام من المنزل</span><b>مجانا</b></label>
+    </section>
+    <section class="checkout-section">
+      <h3>طريقة الدفع</h3>
+      <label class="choice-row"><span><input type="radio" name="paymentMethod" value="cod" checked> الدفع عند الاستلام</span></label>
+      <label class="choice-row"><span><input type="radio" name="paymentMethod" value="online"> الدفع الإلكتروني</span><small>يتاح بعد ربط بوابة الدفع</small></label>
+    </section>
+    <section class="checkout-section">
+      <h3>بيانات التوصيل الخاصة بك</h3>
+      <input class="checkout-input" id="customerName" type="text" placeholder="الاسم الكريم" autocomplete="name">
+      <input class="checkout-input" id="customerPhone" type="tel" placeholder="رقم الهاتف للتواصل" autocomplete="tel">
+      <textarea class="checkout-input" id="customerAddress" rows="3" placeholder="عنوان التوصيل بالتفصيل (المدينة، الشارع، رقم العمارة)"></textarea>
+    </section>
+    <div class="checkout-summary">
+      <p><span>مجموع المنتجات:</span><b id="productsSubtotal">0 ج.م</b></p>
+      <p><span>رسوم التوصيل:</span><b id="deliveryFee">75 ج.م</b></p>
+      <p class="checkout-grand-total"><span>الإجمالي النهائي:</span><b id="cartTotal">0 ج.م</b></p>
+    </div>
+    <button id="clearCart" class="secondary-btn full" type="button">إفراغ السلة</button>
+    <button id="checkoutButton" class="primary-btn full checkout-button" type="button">إرسال الطلب</button>
+    <p id="checkoutMessage" class="form-message" role="status"></p>
   </dialog>
 </body>
 </html>
