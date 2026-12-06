@@ -1,232 +1,111 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#111827">
-
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Madely - سوق إلكتروني يجمع البائعين والمشترين في مكان واحد.">
   <title>Madely | سوقك الإلكتروني</title>
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="script.js" defer></script>
 </head>
-
 <body>
-
   <header class="header">
-    <div class="topbar">
-
+    <div class="topbar container">
       <a href="#home" class="logo">Madely<span>.</span></a>
-
-      <div class="search-box">
-        <span>⌕</span>
-        <input
-          id="searchInput"
-          type="search"
-          placeholder="ابحث عن المنتجات التي تريدها..."
-          aria-label="البحث عن المنتجات"
-        >
-      </div>
-
+      <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="ابحث عن المنتجات التي تريدها..." aria-label="البحث عن المنتجات"></label>
       <div class="header-actions">
-        <button class="lang-btn" id="langBtn">EN</button>
-
-        <button class="account-btn" id="loginBtn">
-          دخول / حساب جديد
-        </button>
-
-        <button class="cart-btn" id="cartBtn">
-          🛒 <span id="cartCount">0</span>
-        </button>
+        <button class="lang-btn" id="langBtn" type="button">EN</button>
+        <button class="account-btn" id="loginBtn" type="button">دخول / حساب جديد</button>
+        <button class="cart-btn" id="cartBtn" type="button">🛒 <span id="cartCount">0</span></button>
       </div>
-
     </div>
-
-    <nav class="nav">
+    <nav class="nav container">
       <a href="#home" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
       <a href="#categories" data-ar="الأقسام" data-en="Categories">الأقسام</a>
       <a href="#products" data-ar="المنتجات" data-en="Products">المنتجات</a>
-      <a href="#seller" data-ar="بع منتجاتك" data-en="Become a Seller">بع منتجاتك</a>
+      <a href="#seller" data-ar="بع منتجاتك" data-en="Sell on Madely">بع منتجاتك</a>
     </nav>
   </header>
 
   <main>
-
-    <!-- الصفحة الرئيسية -->
-    <section class="hero" id="home">
-
+    <section class="hero container" id="home">
       <div class="hero-content">
-
-        <span class="eyebrow"
-          data-ar="اكتشف تجربة تسوق مختلفة"
-          data-en="Discover a new shopping experience">
-          اكتشف تجربة تسوق مختلفة
-        </span>
-
-        <h1
-          data-ar="كل ما تبحث عنه،<br>في مكان واحد."
-          data-en="Everything you need,<br>in one place.">
-          كل ما تبحث عنه،<br>في مكان واحد.
-        </h1>
-
-        <p
-          data-ar="اكتشف منتجات مميزة من بائعين مختلفين، وتسوق بسهولة وأمان مع Madely."
-          data-en="Discover amazing products from different sellers and shop with ease on Madely.">
-          اكتشف منتجات مميزة من بائعين مختلفين، وتسوق بسهولة وأمان مع Madely.
-        </p>
-
-        <a href="#products" class="hero-btn"
-          data-ar="اكتشف المنتجات ←"
-          data-en="Explore Products →">
-          اكتشف المنتجات ←
-        </a>
-
+        <span class="eyebrow" data-ar="اكتشف تجربة تسوق مختلفة" data-en="Discover a different shopping experience">اكتشف تجربة تسوق مختلفة</span>
+        <h1 data-ar="كل ما تبحث عنه،<br>في مكان واحد." data-en="Everything you need,<br>in one place.">كل ما تبحث عنه،<br>في مكان واحد.</h1>
+        <p data-ar="اكتشف منتجات مميزة من بائعين مختلفين، وتسوق بسهولة مع Madely." data-en="Discover great products from different sellers and shop with ease on Madely.">اكتشف منتجات مميزة من بائعين مختلفين، وتسوق بسهولة مع Madely.</p>
+        <a href="#products" class="primary-btn" data-ar="اكتشف المنتجات ←" data-en="Explore products →">اكتشف المنتجات ←</a>
       </div>
-
-      <div class="hero-decoration">
-        <div class="hero-circle">M.</div>
-        <span class="floating-tag">MADELY COLLECTION</span>
-      </div>
-
+      <div class="hero-art" aria-hidden="true"><div class="art-circle">M<span>.</span></div><div class="art-card">MADELY<br><b>COLLECTION</b></div><i class="spark s1">✦</i><i class="spark s2">✧</i></div>
     </section>
 
-    <!-- الأقسام -->
-    <section class="section" id="categories">
-
-      <div class="section-heading">
-        <div>
-          <span class="small-title"
-            data-ar="تسوق حسب اهتماماتك"
-            data-en="Shop by interest">
-            تسوق حسب اهتماماتك
-          </span>
-
-          <h2 data-ar="الأقسام الرئيسية" data-en="Main Categories">
-            الأقسام الرئيسية
-          </h2>
-        </div>
-      </div>
-
+    <section class="section container" id="categories">
+      <div class="section-heading"><div><span class="small-title" data-ar="تسوق حسب اهتماماتك" data-en="Shop by interest">تسوق حسب اهتماماتك</span><h2 data-ar="الأقسام الرئيسية" data-en="Main categories">الأقسام الرئيسية</h2></div></div>
       <div class="categories">
-
-        <button class="category active" data-category="all">
-          <span>✦</span>
-          <b data-ar="الكل" data-en="All">الكل</b>
-        </button>
-
-        <button class="category" data-category="fashion">
-          <span>👕</span>
-          <b data-ar="الأزياء" data-en="Fashion">الأزياء</b>
-        </button>
-
-        <button class="category" data-category="electronics">
-          <span>🎧</span>
-          <b data-ar="الإلكترونيات" data-en="Electronics">الإلكترونيات</b>
-        </button>
-
-        <button class="category" data-category="home">
-          <span>🏠</span>
-          <b data-ar="المنزل" data-en="Home">المنزل</b>
-        </button>
-
-        <button class="category" data-category="accessories">
-          <span>⌚</span>
-          <b data-ar="الإكسسوارات" data-en="Accessories">الإكسسوارات</b>
-        </button>
-
+        <button class="category active" data-category="all"><span>✦</span><b data-ar="الكل" data-en="All">الكل</b></button>
+        <button class="category" data-category="fashion"><span>👕</span><b data-ar="الأزياء" data-en="Fashion">الأزياء</b></button>
+        <button class="category" data-category="electronics"><span>🎧</span><b data-ar="الإلكترونيات" data-en="Electronics">الإلكترونيات</b></button>
+        <button class="category" data-category="home"><span>🏠</span><b data-ar="المنزل" data-en="Home">المنزل</b></button>
+        <button class="category" data-category="accessories"><span>⌚</span><b data-ar="الإكسسوارات" data-en="Accessories">الإكسسوارات</b></button>
       </div>
     </section>
 
-    <!-- المنتجات -->
-    <section class="section products-section" id="products">
-
+    <section class="section container products-section" id="products">
       <div class="section-heading">
-        <div>
-          <span class="small-title"
-            data-ar="اكتشف ما يقدمه البائعون"
-            data-en="Discover what sellers offer">
-            اكتشف ما يقدمه البائعون
-          </span>
-
-          <h2 data-ar="أحدث المنتجات" data-en="Latest Products">
-            أحدث المنتجات
-          </h2>
-        </div>
-
-        <span class="product-total" id="productTotal">
-          0 منتجات
-        </span>
+        <div><span class="small-title" data-ar="اكتشف ما يقدمه البائعون" data-en="Discover sellers' products">اكتشف ما يقدمه البائعون</span><h2 data-ar="أحدث المنتجات" data-en="Latest products">أحدث المنتجات</h2></div>
+        <span class="product-total" id="productTotal">0 منتجات</span>
       </div>
-
+      <div class="notice" id="statusMessage" role="status">جاري تحميل المنتجات...</div>
       <div class="products-grid" id="productsGrid"></div>
-
-      <div class="empty-message" id="emptyMessage">
-        <div class="empty-icon">🛍️</div>
-
-        <h3
-          data-ar="لا توجد منتجات حتى الآن"
-          data-en="No products yet">
-          لا توجد منتجات حتى الآن
-        </h3>
-
-        <p
-          data-ar="كن أول من ينشر منتجه على Madely!"
-          data-en="Be the first to publish a product on Madely!">
-          كن أول من ينشر منتجه على Madely!
-        </p>
-      </div>
-
+      <div class="empty-message" id="emptyMessage" hidden><div class="empty-icon">🛍️</div><h3 data-ar="لا توجد منتجات حتى الآن" data-en="No products yet">لا توجد منتجات حتى الآن</h3><p data-ar="كن أول من ينشر منتجه على Madely!" data-en="Be the first to publish a product on Madely!">كن أول من ينشر منتجه على Madely!</p></div>
     </section>
 
-    <!-- دعوة البائعين -->
-    <section class="seller-section" id="seller">
-
-      <div>
-        <span class="small-title"
-          data-ar="هل لديك منتجات؟"
-          data-en="Have products to sell?">
-          هل لديك منتجات؟
-        </span>
-
-        <h2
-          data-ar="حوّل منتجاتك إلى فرص بيع مع Madely."
-          data-en="Turn your products into selling opportunities with Madely.">
-          حوّل منتجاتك إلى فرص بيع مع Madely.
-        </h2>
-
-        <p
-          data-ar="أنشئ حساب بائع واعرض منتجاتك أمام العملاء."
-          data-en="Create a seller account and showcase your products.">
-          أنشئ حساب بائع واعرض منتجاتك أمام العملاء.
-        </p>
-      </div>
-
-      <button id="sellerBtn" class="seller-btn"
-        data-ar="ابدأ البيع الآن"
-        data-en="Start Selling Now">
-        ابدأ البيع الآن
-      </button>
-
+    <section class="seller-section container" id="seller">
+      <div><span class="small-title" data-ar="هل لديك منتجات؟" data-en="Have products to sell?">هل لديك منتجات؟</span><h2 data-ar="حوّل منتجاتك إلى فرص بيع مع Madely." data-en="Turn your products into selling opportunities with Madely.">حوّل منتجاتك إلى فرص بيع مع Madely.</h2><p data-ar="أنشئ حساب بائع واعرض منتجاتك أمام العملاء." data-en="Sign in with your seller account and list your products.">أنشئ حساب بائع واعرض منتجاتك أمام العملاء.</p></div>
+      <button id="sellerBtn" class="primary-btn" type="button" data-ar="أضف منتجًا الآن" data-en="Add a product">أضف منتجًا الآن</button>
     </section>
-
   </main>
 
-  <!-- تذييل الموقع -->
-  <footer class="footer">
+  <footer class="footer"><div class="container footer-inner"><a href="#home" class="logo">Madely<span>.</span></a><p data-ar="سوق يجمع البائعين والمشترين في مكان واحد." data-en="A marketplace connecting sellers and buyers.">سوق يجمع البائعين والمشترين في مكان واحد.</p><span>© 2026 Madely. All rights reserved.</span></div></footer>
 
-    <a href="#home" class="logo">Madely<span>.</span></a>
+  <dialog id="authDialog" class="dialog">
+    <form method="dialog" class="dialog-close"><button class="close-btn" aria-label="إغلاق">×</button></form>
+    <h2 id="authTitle">تسجيل الدخول</h2>
+    <p class="muted" id="authHint">أدخل بيانات حسابك للمتابعة.</p>
+    <form id="authForm" class="form">
+      <label id="nameField" hidden>الاسم الكامل<input id="fullName" type="text" autocomplete="name"></label>
+      <label>البريد الإلكتروني<input id="email" type="email" required autocomplete="email"></label>
+      <label>كلمة المرور<input id="password" type="password" required minlength="6" autocomplete="current-password"></label>
+      <label id="roleField" hidden>نوع الحساب<select id="accountType"><option value="buyer">مشتري</option><option value="seller">بائع</option></select></label>
+      <button class="primary-btn full" id="authSubmit" type="submit">دخول</button>
+    </form>
+    <p class="switch-auth"><span id="switchText">ليس لديك حساب؟</span> <button id="switchAuth" type="button">إنشاء حساب</button></p>
+    <p class="form-message" id="authMessage"></p>
+  </dialog>
 
-    <p
-      data-ar="سوق يجمع البائعين والمشترين في مكان واحد."
-      data-en="A marketplace connecting sellers and buyers.">
-      سوق يجمع البائعين والمشترين في مكان واحد.
-    </p>
+  <dialog id="productDialog" class="dialog">
+    <form method="dialog" class="dialog-close"><button class="close-btn" aria-label="إغلاق">×</button></form>
+    <h2>إضافة منتج</h2>
+    <p class="muted">سيُرسل المنتج للمراجعة قبل ظهوره في المتجر.</p>
+    <form id="productForm" class="form">
+      <label>اسم المنتج<input id="productName" required maxlength="100"></label>
+      <label>الوصف<textarea id="productDescription" rows="3" maxlength="1000"></textarea></label>
+      <label>السعر<input id="productPrice" type="number" min="0" step="0.01" required></label>
+      <label>القسم<select id="productCategory"><option value="fashion">الأزياء</option><option value="electronics">الإلكترونيات</option><option value="home">المنزل</option><option value="accessories">الإكسسوارات</option></select></label>
+      <label>رابط صورة المنتج (اختياري)<input id="productImage" type="url" placeholder="https://..."></label>
+      <button class="primary-btn full" type="submit">إرسال للمراجعة</button>
+    </form>
+    <p class="form-message" id="productMessage"></p>
+  </dialog>
 
-    <span>© 2026 Madely. All rights reserved.</span>
-
-  </footer>
-
+  <dialog id="cartDialog" class="dialog">
+    <form method="dialog" class="dialog-close"><button class="close-btn" aria-label="إغلاق">×</button></form>
+    <h2>سلة المشتريات</h2><div id="cartItems" class="cart-items"></div><p class="cart-total" id="cartTotal">الإجمالي: 0</p><button id="clearCart" class="secondary-btn full" type="button">إفراغ السلة</button>
+    <p class="muted">السلة الحالية محفوظة في هذه الصفحة فقط؛ إتمام الدفع غير مفعّل بعد.</p>
+  </dialog>
 </body>
 </html>
