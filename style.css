@@ -30,3 +30,10 @@
   .checkout-summary p{font-size:12px}
   .checkout-grand-total{font-size:16px!important}
 }
+
+
+/* WhatsApp contact button */
+.whatsapp-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 13px;border:1px solid #1fbd68;border-radius:11px;background:#e9fff2;color:#087b3c;font-weight:800;font-size:13px;white-space:nowrap;transition:.2s}
+.whatsapp-btn:hover{background:#d5fbe4;transform:translateY(-1px)}
+.whatsapp-btn span:first-child{font-size:17px;line-height:1}
+@media(max-width:560px){.whatsapp-btn{padding:8px 9px;font-size:12px}}
