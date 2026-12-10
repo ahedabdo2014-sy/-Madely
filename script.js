@@ -211,8 +211,8 @@ $("checkoutButton").addEventListener("click", async () => {
     message.textContent = "يرجى تسجيل الدخول أولاً قبل إرسال الطلب.";
     return;
   }
-  if (!currentProfile || currentProfile.account_type !== "buyer") {
-    message.textContent = "إتمام الطلب متاح لحسابات المشترين فقط. سجّل الدخول بحساب مشتري.";
+  if (!currentProfile || !["buyer", "seller"].includes(currentProfile.account_type)) {
+    message.textContent = "تعذر تحديد نوع حسابك. سجّل الخروج ثم ادخل مرة أخرى.";
     return;
   }
 
