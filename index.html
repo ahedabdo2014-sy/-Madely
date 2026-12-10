@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -20,6 +19,10 @@
       <a href="#home" class="logo">Madely<span>.</span></a>
       <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="ابحث عن المنتجات التي تريدها..." aria-label="البحث عن المنتجات"></label>
       <div class="header-actions">
+        <a class="whatsapp-btn" href="https://wa.me/201202807281" target="_blank" rel="noopener noreferrer" aria-label="تواصل معنا عبر واتساب">
+          <span aria-hidden="true">◉</span>
+          <span data-ar="واتساب" data-en="WhatsApp">واتساب</span>
+        </a>
         <button class="lang-btn" id="langBtn" type="button">EN</button>
         <button class="account-btn" id="loginBtn" type="button">دخول / حساب جديد</button>
         <button class="cart-btn" id="cartBtn" type="button">🛒 <span id="cartCount">0</span></button>
@@ -103,6 +106,7 @@
     </form>
     <p class="form-message" id="productMessage"></p>
   </dialog>
+
 
   <dialog id="productDetailsDialog" class="dialog product-details-dialog">
     <form method="dialog" class="dialog-close"><button class="close-btn" aria-label="إغلاق">×</button></form>
