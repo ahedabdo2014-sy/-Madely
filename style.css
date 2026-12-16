@@ -10,16 +10,3 @@
 .product-image .favorite-heart:hover{transform:scale(1.1);background:#fff0f2}
 .product-image .favorite-heart.is-favorite{background:#d12b4e;color:#fff}
 .product-image .favorite-heart:disabled{opacity:.6;cursor:wait}
-
-/* Offers and discount pricing */
-.offers-section{scroll-margin-top:145px}
-.price-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.price-wrap{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
-.price-current{font-weight:900;color:#b97920}
-.price-old{font-size:12px;color:#98a1af;text-decoration:line-through;font-weight:600}
-.discount-badge{display:inline-flex;align-items:center;border-radius:20px;padding:4px 8px;background:#fff0e6;color:#b45309;font-size:11px;font-weight:900;white-space:nowrap}
-.offers-section .product-card{border-color:#f2dfc2}
-.offers-section .product-image:after{content:"";position:absolute;inset:0;pointer-events:none;border:2px solid #e6a23c20;border-radius:0}
-.product-bottom{align-items:flex-end}
-.product-bottom .price-line{min-width:0}
-@media(max-width:560px){.price-wrap{gap:4px}.discount-badge{font-size:10px;padding:3px 6px}.price-old{font-size:11px}}
