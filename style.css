@@ -1,3 +1,4 @@
+
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;font-family:"Cairo",sans-serif;background:#f7f8fc;color:#172033}
@@ -190,6 +191,7 @@ body.ltr .hero,body.ltr .seller-section{direction:ltr}
 .favorite-on-image.is-favorite{background:#ffe7ec;border-color:#ffc3cf;color:#d01843}
 .favorite-on-image:disabled{opacity:.6;cursor:wait}
 .favorite-on-image:focus-visible{outline:3px solid #e6a23c;outline-offset:3px}
+
 /* زر المفضلة في الشريط العلوي */
 .header-favorites-btn {
   display: inline-flex;
@@ -306,4 +308,48 @@ body.ltr .hero,body.ltr .seller-section{direction:ltr}
   .favorites-count {
     margin-inline-start: 0;
   }
+}
+
+/* =====================================
+   صفحة المفضلة المستقلة
+===================================== */
+
+/* إخفاء قسم المفضلة من الصفحة الرئيسية */
+body:not(.favorites-page) .favorites-section {
+  display: none !important;
+}
+
+/* إخفاء أقسام المتجر عند فتح المفضلة */
+body.favorites-page .hero,
+body.favorites-page #categories,
+body.favorites-page #products,
+body.favorites-page #seller {
+  display: none !important;
+}
+
+/* إظهار المفضلة وحدها */
+body.favorites-page .favorites-section {
+  display: block !important;
+  min-height: 75vh;
+  margin-top: 0;
+  padding-top: 35px;
+  padding-bottom: 55px;
+}
+
+/* تنسيق صفحة المفضلة */
+body.favorites-page .favorites-banner {
+  margin-top: 15px;
+}
+
+body.favorites-page .favorites-empty {
+  padding: 65px 15px;
+}
+
+body.favorites-page .footer {
+  margin-top: 0;
+}
+
+body.favorites-page .nav a.active {
+  color: #d01843;
+  font-weight: 900;
 }
