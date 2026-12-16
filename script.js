@@ -57,21 +57,25 @@ function renderProducts() {
     <article class="product-card" data-details="${escapeHTML(p.id)}" tabindex="0" role="button" aria-label="عرض تفاصيل ${escapeHTML(p.name)}">
       <div class="product-image">
         ${p.image_url
-          ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.parentElement.textContent='🛍️'">`
+          ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.parentElement.querySelector('img')?.remove()">`
           : "🛍️"}
+
+        <button
+          class="favorite-toggle favorite-on-image ${isFavorite(p.id) ? "is-favorite" : ""}"
+          type="button"
+          data-favorite="${escapeHTML(p.id)}"
+          aria-label="${isFavorite(p.id) ? "إزالة من المفضلة" : "إضافة للمفضلة"}"
+          aria-pressed="${isFavorite(p.id)}"
+          title="${isFavorite(p.id) ? "إزالة من المفضلة" : "إضافة للمفضلة"}"
+        >${isFavorite(p.id) ? "♥" : "♡"}</button>
       </div>
 
       <div class="product-info">
         <h3>${escapeHTML(p.name)}</h3>
-
-        <p>${escapeHTML(p.description || (currentLanguage === "ar"
-          ? "منتج مميز على Madely"
-          : "A great product on Madely"))}</p>
+        <p>${escapeHTML(p.description || (currentLanguage === "ar" ? "منتج مميز على Madely" : "A great product on Madely"))}</p>
 
         <div class="stock-label">
-          ${Number(p.quantity ?? 0) > 0
-            ? `المتبقي: ${Number(p.quantity)} قطعة`
-            : "نفدت الكمية"}
+          ${Number(p.quantity ?? 0) > 0 ? `المتبقي: ${Number(p.quantity)} قطعة` : "نفدت الكمية"}
         </div>
 
         <div class="product-bottom">
@@ -80,19 +84,6 @@ function renderProducts() {
             ${currentLanguage === "ar" ? "أضف للسلة" : "Add to cart"}
           </button>
         </div>
-
-        <button class="favorite-toggle ${isFavorite(p.id) ? "is-favorite" : ""}"
-          type="button"
-          data-favorite="${escapeHTML(p.id)}"
-          aria-label="${isFavorite(p.id) ? "إزالة من المفضلة" : "إضافة للمفضلة"}"
-          aria-pressed="${isFavorite(p.id)}">
-          ${isFavorite(p.id) ? "♥" : "♡"}
-          <span>
-            ${currentLanguage === "ar"
-              ? (isFavorite(p.id) ? "إزالة من المفضلة" : "أضف للمفضلة")
-              : (isFavorite(p.id) ? "Remove favorite" : "Add to favorites")}
-          </span>
-        </button>
       </div>
     </article>
   `).join("");
@@ -174,9 +165,7 @@ async function toggleFavorite(id) {
 
   const alreadySaved = isFavorite(id);
 
-  const button = document.querySelector(
-    `[data-favorite="${CSS.escape(String(id))}"]`
-  );
+  const button = document.querySelector(`[data-favorite="${CSS.escape(String(id))}"]`);
 
   if (button) button.disabled = true;
 
@@ -199,9 +188,8 @@ async function toggleFavorite(id) {
 
   if (result.error) {
     alert(
-      (currentLanguage === "ar"
-        ? "تعذر تحديث المفضلة: "
-        : "Could not update favorites: ") + result.error.message
+      (currentLanguage === "ar" ? "تعذر تحديث المفضلة: " : "Could not update favorites: ") +
+      result.error.message
     );
 
     if (button) button.disabled = false;
@@ -209,9 +197,7 @@ async function toggleFavorite(id) {
   }
 
   if (alreadySaved) {
-    favorites = favorites.filter(
-      item => String(item.product_id) !== String(id)
-    );
+    favorites = favorites.filter(item => String(item.product_id) !== String(id));
   } else {
     favorites.push({ product_id: id });
   }
@@ -221,7 +207,6 @@ async function toggleFavorite(id) {
 
 function renderFavorites() {
   const favoritesGrid = $("favoritesGrid");
-
   if (!favoritesGrid) return;
 
   const message = $("favoritesMessage");
@@ -257,8 +242,17 @@ function renderFavorites() {
     <article class="product-card" data-details="${escapeHTML(p.id)}" tabindex="0" role="button" aria-label="عرض تفاصيل ${escapeHTML(p.name)}">
       <div class="product-image">
         ${p.image_url
-          ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.parentElement.textContent='🛍️'">`
+          ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.parentElement.querySelector('img')?.remove()">`
           : "🛍️"}
+
+        <button
+          class="favorite-toggle favorite-on-image is-favorite"
+          type="button"
+          data-favorite="${escapeHTML(p.id)}"
+          aria-label="إزالة من المفضلة"
+          aria-pressed="true"
+          title="إزالة من المفضلة"
+        >♥</button>
       </div>
 
       <div class="product-info">
@@ -271,15 +265,6 @@ function renderFavorites() {
             ${currentLanguage === "ar" ? "أضف للسلة" : "Add to cart"}
           </button>
         </div>
-
-        <button class="favorite-toggle is-favorite"
-          type="button"
-          data-favorite="${escapeHTML(p.id)}"
-          aria-label="إزالة من المفضلة"
-          aria-pressed="true">
-          ♥
-          <span>${currentLanguage === "ar" ? "إزالة من المفضلة" : "Remove favorite"}</span>
-        </button>
       </div>
     </article>
   `).join("");
@@ -316,27 +301,17 @@ function renderFavorites() {
 
 function showProductDetails(id) {
   const p = products.find(item => String(item.id) === String(id));
-
   if (!p) return;
 
   $("productDetailsContent").innerHTML = `
     <div class="details-image">
-      ${p.image_url
-        ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}">`
-        : "🛍️"}
+      ${p.image_url ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}">` : "🛍️"}
     </div>
 
     <h2>${escapeHTML(p.name)}</h2>
-
-    <p class="details-description">
-      ${escapeHTML(p.description || "لا يوجد وصف لهذا المنتج.")}
-    </p>
-
+    <p class="details-description">${escapeHTML(p.description || "لا يوجد وصف لهذا المنتج.")}</p>
     <p class="details-price">${money(p.price)}</p>
-
-    <p class="stock-label">
-      القطع المتبقية: ${Math.max(0, Number(p.quantity ?? 0))}
-    </p>
+    <p class="stock-label">القطع المتبقية: ${Math.max(0, Number(p.quantity ?? 0))}</p>
 
     <button class="favorite-toggle ${isFavorite(p.id) ? "is-favorite" : ""}" id="detailsFavorite" type="button">
       ${isFavorite(p.id) ? "♥ إزالة من المفضلة" : "♡ أضف للمفضلة"}
@@ -349,10 +324,7 @@ function showProductDetails(id) {
 
   $("detailsFavorite").addEventListener("click", async () => {
     await toggleFavorite(p.id);
-
-    if ($("productDetailsDialog").open) {
-      showProductDetails(p.id);
-    }
+    if ($("productDetailsDialog").open) showProductDetails(p.id);
   });
 
   $("detailsAddCart").addEventListener("click", () => {
@@ -364,9 +336,7 @@ function showProductDetails(id) {
 }
 
 async function loadProducts() {
-  setMessage(currentLanguage === "ar"
-    ? "جاري تحميل المنتجات..."
-    : "Loading products...");
+  setMessage(currentLanguage === "ar" ? "جاري تحميل المنتجات..." : "Loading products...");
 
   const { data, error } = await db
     .from("products")
@@ -375,9 +345,12 @@ async function loadProducts() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    setMessage(currentLanguage === "ar"
-      ? "تعذر تحميل المنتجات. تحقق من إعدادات Supabase وسياسات القراءة."
-      : "Could not load products. Check Supabase settings and read policies.", true);
+    setMessage(
+      currentLanguage === "ar"
+        ? "تعذر تحميل المنتجات. تحقق من إعدادات Supabase وسياسات القراءة."
+        : "Could not load products. Check Supabase settings and read policies.",
+      true
+    );
 
     products = [];
   } else {
@@ -390,7 +363,6 @@ async function loadProducts() {
 
 function addToCart(id) {
   const product = products.find(p => String(p.id) === String(id));
-
   if (!product) return;
 
   const inCart = cart.filter(item => String(item.id) === String(id)).length;
@@ -402,7 +374,6 @@ function addToCart(id) {
 
   cart.push(product);
   $("cartCount").textContent = cart.length;
-
   renderCart();
 }
 
@@ -477,9 +448,7 @@ async function refreshSession() {
   }
 
   favorites = [];
-
   applyLanguage();
-
   await loadFavorites();
 }
 
@@ -489,29 +458,14 @@ function openAuth() {
 }
 
 function configureAuthMode() {
-  $("authTitle").textContent = isSignup
-    ? "إنشاء حساب جديد"
-    : "تسجيل الدخول";
-
-  $("authHint").textContent = isSignup
-    ? "أنشئ حسابك على Madely."
-    : "أدخل بيانات حسابك للمتابعة.";
-
+  $("authTitle").textContent = isSignup ? "إنشاء حساب جديد" : "تسجيل الدخول";
+  $("authHint").textContent = isSignup ? "أنشئ حسابك على Madely." : "أدخل بيانات حسابك للمتابعة.";
   $("nameField").hidden = !isSignup;
   $("roleField").hidden = !isSignup;
   $("fullName").required = isSignup;
-
-  $("authSubmit").textContent = isSignup
-    ? "إنشاء الحساب"
-    : "دخول";
-
-  $("switchText").textContent = isSignup
-    ? "لديك حساب بالفعل؟"
-    : "ليس لديك حساب؟";
-
-  $("switchAuth").textContent = isSignup
-    ? "تسجيل الدخول"
-    : "إنشاء حساب";
+  $("authSubmit").textContent = isSignup ? "إنشاء الحساب" : "دخول";
+  $("switchText").textContent = isSignup ? "لديك حساب بالفعل؟" : "ليس لديك حساب؟";
+  $("switchAuth").textContent = isSignup ? "تسجيل الدخول" : "إنشاء حساب";
 }
 
 $("switchAuth").addEventListener("click", () => {
@@ -521,7 +475,6 @@ $("switchAuth").addEventListener("click", () => {
 
 $("authForm").addEventListener("submit", async e => {
   e.preventDefault();
-
   $("authMessage").textContent = "جارٍ التنفيذ...";
 
   const email = $("email").value.trim();
@@ -554,9 +507,7 @@ $("authForm").addEventListener("submit", async e => {
       "تم إنشاء الحساب. إذا طُلب منك تأكيد البريد، افتح رسالة التأكيد ثم سجّل الدخول.";
   } else {
     $("authMessage").textContent = "تم تسجيل الدخول بنجاح.";
-
     await refreshSession();
-
     setTimeout(() => $("authDialog").close(), 700);
   }
 });
@@ -579,7 +530,6 @@ $("sellerBtn").addEventListener("click", async () => {
     isSignup = false;
     configureAuthMode();
     openAuth();
-
     $("authMessage").textContent = "سجّل الدخول أولًا بحساب بائع.";
     return;
   }
@@ -595,7 +545,6 @@ $("sellerBtn").addEventListener("click", async () => {
 
 $("productForm").addEventListener("submit", async e => {
   e.preventDefault();
-
   $("productMessage").textContent = "جارٍ إرسال المنتج...";
 
   const row = {
@@ -616,9 +565,7 @@ $("productForm").addEventListener("submit", async e => {
     return;
   }
 
-  $("productMessage").textContent =
-    "تم إرسال المنتج للمراجعة بنجاح. سيظهر بعد الموافقة عليه.";
-
+  $("productMessage").textContent = "تم إرسال المنتج للمراجعة بنجاح. سيظهر بعد الموافقة عليه.";
   $("productForm").reset();
 });
 
@@ -627,10 +574,8 @@ $("searchInput").addEventListener("input", renderProducts);
 document.querySelectorAll(".category").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelector(".category.active")?.classList.remove("active");
-
     btn.classList.add("active");
     activeCategory = btn.dataset.category;
-
     renderProducts();
   });
 });
@@ -701,8 +646,7 @@ $("checkoutButton").addEventListener("click", async () => {
     const id = Number(product.id);
 
     if (!Number.isSafeInteger(id) || id <= 0) {
-      message.textContent =
-        "تعذر قراءة أحد المنتجات في السلة. أفرغ السلة وأضف المنتجات مرة أخرى.";
+      message.textContent = "تعذر قراءة أحد المنتجات في السلة. أفرغ السلة وأضف المنتجات مرة أخرى.";
       return;
     }
 
@@ -730,28 +674,20 @@ $("checkoutButton").addEventListener("click", async () => {
     if (error) throw error;
 
     if (!data || data.success !== true || !data.order_id) {
-      throw new Error(
-        "لم نتلقَّ تأكيداً واضحاً من قاعدة البيانات. تحقق من الطلبات قبل إعادة المحاولة."
-      );
+      throw new Error("لم نتلقَّ تأكيداً واضحاً من قاعدة البيانات. تحقق من الطلبات قبل إعادة المحاولة.");
     }
 
     cart = [];
-
     $("cartCount").textContent = "0";
-
     renderCart();
 
     message.textContent =
       `تم إرسال طلبك بنجاح! رقم الطلب: ${data.order_id} — الإجمالي: ${money(data.total)}. الدفع عند الاستلام.`;
 
     await loadProducts();
-
   } catch (error) {
     console.error("Checkout error:", error);
-
-    message.textContent =
-      "تعذر إتمام الطلب: " + (error?.message || "حدث خطأ غير متوقع");
-
+    message.textContent = "تعذر إتمام الطلب: " + (error?.message || "حدث خطأ غير متوقع");
   } finally {
     button.disabled = false;
     button.textContent = "إرسال الطلب";
