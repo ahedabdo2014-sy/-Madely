@@ -25,108 +25,44 @@ function money(value) {
 function escapeHTML(value = "") {
   return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-function isDiscounted(product) {
-  const oldPrice = Number(product.compare_at_price);
-  const currentPrice = Number(product.price);
-  return product.compare_at_price !== null &&
-    product.compare_at_price !== undefined &&
-    product.compare_at_price !== "" &&
-    Number.isFinite(oldPrice) &&
-    Number.isFinite(currentPrice) &&
-    oldPrice > currentPrice &&
-    currentPrice >= 0;
-}
-function discountPercent(product) {
-  if (!isDiscounted(product)) return 0;
-  return Math.round((1 - Number(product.price) / Number(product.compare_at_price)) * 100);
-}
-function priceMarkup(product) {
-  if (!isDiscounted(product)) {
-    return `<span class="price-current">${money(product.price)}</span>`;
-  }
-  const discountLabel = currentLanguage === "ar"
-    ? `خصم ${discountPercent(product)}%`
-    : `${discountPercent(product)}% OFF`;
-  return `<span class="price-wrap">
-    <span class="price-current">${money(product.price)}</span>
-    <span class="price-old">${money(product.compare_at_price)}</span>
-    <span class="discount-badge">${discountLabel}</span>
-  </span>`;
-}
-function productCardMarkup(product) {
-  const favorite = isFavorite(product.id);
-  const stockText = Number(product.quantity ?? 0) > 0
-    ? (currentLanguage === "ar" ? `المتبقي: ${Number(product.quantity)} قطعة` : `In stock: ${Number(product.quantity)}`)
-    : (currentLanguage === "ar" ? "نفدت الكمية" : "Out of stock");
-  return `
-    <article class="product-card" data-details="${escapeHTML(product.id)}" tabindex="0" role="button" aria-label="${currentLanguage === "ar" ? "عرض تفاصيل " : "View details for "}${escapeHTML(product.name)}">
-      <div class="product-image">
-        ${product.image_url ? `<img src="${escapeHTML(product.image_url)}" alt="${escapeHTML(product.name)}" loading="lazy" onerror="this.style.display='none'">` : "🛍️"}
-        <button class="favorite-toggle favorite-heart ${favorite ? "is-favorite" : ""}" type="button" data-favorite="${escapeHTML(product.id)}" aria-label="${favorite ? (currentLanguage === "ar" ? "إزالة من المفضلة" : "Remove from favorites") : (currentLanguage === "ar" ? "إضافة للمفضلة" : "Add to favorites")}" aria-pressed="${favorite}" title="${favorite ? (currentLanguage === "ar" ? "إزالة من المفضلة" : "Remove from favorites") : (currentLanguage === "ar" ? "أضف للمفضلة" : "Add to favorites")}">${favorite ? "♥" : "♡"}</button>
-      </div>
-      <div class="product-info">
-        <h3>${escapeHTML(product.name)}</h3>
-        <p>${escapeHTML(product.description || (currentLanguage === "ar" ? "منتج مميز على Madely" : "A great product on Madely"))}</p>
-        <div class="stock-label">${stockText}</div>
-        <div class="product-bottom">
-          <div class="price-line">${priceMarkup(product)}</div>
-          <button class="add-cart" data-add="${escapeHTML(product.id)}" ${Number(product.quantity ?? 0) <= 0 ? "disabled" : ""}>${currentLanguage === "ar" ? "أضف للسلة" : "Add to cart"}</button>
-        </div>
-      </div>
-    </article>`;
-}
-function attachProductCardEvents(container) {
-  if (!container) return;
-  container.querySelectorAll("[data-add]").forEach(btn => btn.addEventListener("click", e => {
-    e.stopPropagation();
-    addToCart(btn.dataset.add);
-  }));
-  container.querySelectorAll("[data-favorite]").forEach(btn => btn.addEventListener("click", e => {
-    e.stopPropagation();
-    toggleFavorite(btn.dataset.favorite);
-  }));
-  container.querySelectorAll("[data-details]").forEach(card => {
-    card.addEventListener("click", e => {
-      if (!e.target.closest("button")) showProductDetails(card.dataset.details);
-    });
-    card.addEventListener("keydown", e => {
-      if ((e.key === "Enter" || e.key === " ") && e.target === card) {
-        e.preventDefault();
-        showProductDetails(card.dataset.details);
-      }
-    });
-  });
-}
 function renderProducts() {
   const query = $("searchInput").value.trim().toLocaleLowerCase();
-  const shown = products.filter(product => {
-    const categoryMatch = activeCategory === "all" || product.category === activeCategory;
-    const name = String(product.name || "").toLocaleLowerCase();
-    const description = String(product.description || "").toLocaleLowerCase();
+  const shown = products.filter(p => {
+    const categoryMatch = activeCategory === "all" || p.category === activeCategory;
+    const name = String(p.name || "").toLocaleLowerCase();
+    const description = String(p.description || "").toLocaleLowerCase();
     return categoryMatch && (!query || name.includes(query) || description.includes(query));
   });
   $("productTotal").textContent = currentLanguage === "ar" ? `${shown.length} منتجات` : `${shown.length} products`;
   $("emptyMessage").hidden = shown.length !== 0;
-  grid.innerHTML = shown.map(productCardMarkup).join("");
-  attachProductCardEvents(grid);
+  grid.innerHTML = shown.map(p => `
+    <article class="product-card" data-details="${escapeHTML(p.id)}" tabindex="0" role="button" aria-label="عرض تفاصيل ${escapeHTML(p.name)}">
+      <div class="product-image">
+        ${p.image_url ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.style.display='none'">` : "🛍️"}
+        <button class="favorite-toggle favorite-heart ${isFavorite(p.id) ? "is-favorite" : ""}" type="button" data-favorite="${escapeHTML(p.id)}" aria-label="${isFavorite(p.id) ? "إزالة من المفضلة" : "إضافة للمفضلة"}" aria-pressed="${isFavorite(p.id)}" title="${isFavorite(p.id) ? "إزالة من المفضلة" : "أضف للمفضلة"}">${isFavorite(p.id) ? "♥" : "♡"}</button>
+      </div>
+      <div class="product-info">
+        <h3>${escapeHTML(p.name)}</h3>
+        <p>${escapeHTML(p.description || (currentLanguage === "ar" ? "منتج مميز على Madely" : "A great product on Madely"))}</p>
+        <div class="stock-label">${Number(p.quantity ?? 0) > 0 ? `المتبقي: ${Number(p.quantity)} قطعة` : "نفدت الكمية"}</div>
+        <div class="product-bottom"><span class="price">${money(p.price)}</span><button class="add-cart" data-add="${escapeHTML(p.id)}" ${Number(p.quantity ?? 0) <= 0 ? "disabled" : ""}>${currentLanguage === "ar" ? "أضف للسلة" : "Add to cart"}</button></div>
+      </div>
+    </article>`).join("");
 
-  renderOffers();
-  renderFavorites();
-}
-function renderOffers() {
-  const offersGrid = $("offersGrid");
-  if (!offersGrid) return;
-  const query = $("searchInput").value.trim().toLocaleLowerCase();
-  const offers = products.filter(product => {
-    if (!isDiscounted(product)) return false;
-    const name = String(product.name || "").toLocaleLowerCase();
-    const description = String(product.description || "").toLocaleLowerCase();
-    return !query || name.includes(query) || description.includes(query);
+  grid.querySelectorAll("[data-add]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation();
+    addToCart(btn.dataset.add);
+  }));
+  grid.querySelectorAll("[data-favorite]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation();
+    toggleFavorite(btn.dataset.favorite);
+  }));
+  grid.querySelectorAll("[data-details]").forEach(card => {
+    const open = () => showProductDetails(card.dataset.details);
+    card.addEventListener("click", e => { if (!e.target.closest("button")) open(); });
+    card.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target === card) { e.preventDefault(); open(); } });
   });
-  $("offersTotal").textContent = currentLanguage === "ar" ? `${offers.length} عروض` : `${offers.length} offers`;
-  $("offersEmpty").hidden = offers.length !== 0;
-  offersGrid.innerHTML = offers.map(productCardMarkup).join("");
-  attachProductCardEvents(offersGrid);
+  renderFavorites();
 }
 function isFavorite(id) {
   return favorites.some(item => String(item.product_id) === String(id));
@@ -186,8 +122,22 @@ function renderFavorites() {
   const savedProducts = favorites.map(item => products.find(p => String(p.id) === String(item.product_id))).filter(Boolean);
   $("favoritesTotal").textContent = currentLanguage === "ar" ? `${savedProducts.length} منتجات` : `${savedProducts.length} products`;
   $("favoritesEmpty").hidden = savedProducts.length !== 0;
-  favoritesGrid.innerHTML = savedProducts.map(productCardMarkup).join("");
-  attachProductCardEvents(favoritesGrid);
+  favoritesGrid.innerHTML = savedProducts.map(p => `
+    <article class="product-card" data-details="${escapeHTML(p.id)}" tabindex="0" role="button" aria-label="عرض تفاصيل ${escapeHTML(p.name)}">
+      <div class="product-image">
+        ${p.image_url ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.style.display='none'">` : "🛍️"}
+        <button class="favorite-toggle favorite-heart is-favorite" type="button" data-favorite="${escapeHTML(p.id)}" aria-label="إزالة من المفضلة" aria-pressed="true" title="إزالة من المفضلة">♥</button>
+      </div>
+      <div class="product-info"><h3>${escapeHTML(p.name)}</h3><p>${escapeHTML(p.description || "")}</p>
+        <div class="product-bottom"><span class="price">${money(p.price)}</span><button class="add-cart" data-add="${escapeHTML(p.id)}" ${Number(p.quantity ?? 0) <= 0 ? "disabled" : ""}>${currentLanguage === "ar" ? "أضف للسلة" : "Add to cart"}</button></div>
+      </div>
+    </article>`).join("");
+  favoritesGrid.querySelectorAll("[data-add]").forEach(btn => btn.addEventListener("click", e => { e.stopPropagation(); addToCart(btn.dataset.add); }));
+  favoritesGrid.querySelectorAll("[data-favorite]").forEach(btn => btn.addEventListener("click", e => { e.stopPropagation(); toggleFavorite(btn.dataset.favorite); }));
+  favoritesGrid.querySelectorAll("[data-details]").forEach(card => {
+    card.addEventListener("click", e => { if (!e.target.closest("button")) showProductDetails(card.dataset.details); });
+    card.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target === card) { e.preventDefault(); showProductDetails(card.dataset.details); } });
+  });
 }
 function showProductDetails(id) {
   const p = products.find(item => String(item.id) === String(id));
@@ -196,7 +146,7 @@ function showProductDetails(id) {
     <div class="details-image">${p.image_url ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}">` : "🛍️"}</div>
     <h2>${escapeHTML(p.name)}</h2>
     <p class="details-description">${escapeHTML(p.description || "لا يوجد وصف لهذا المنتج.")}</p>
-    <div class="details-price price-line">${priceMarkup(p)}</div>
+    <p class="details-price">${money(p.price)}</p>
     <p class="stock-label">القطع المتبقية: ${Math.max(0, Number(p.quantity ?? 0))}</p>
     <button class="favorite-toggle ${isFavorite(p.id) ? "is-favorite" : ""}" id="detailsFavorite" type="button">${isFavorite(p.id) ? "♥ إزالة من المفضلة" : "♡ أضف للمفضلة"}</button>
     <button class="primary-btn full" id="detailsAddCart" ${Number(p.quantity ?? 0) <= 0 ? "disabled" : ""}>أضف للسلة</button>`;
@@ -212,7 +162,7 @@ function showProductDetails(id) {
 }
 async function loadProducts() {
   setMessage(currentLanguage === "ar" ? "جاري تحميل المنتجات..." : "Loading products...");
-  const {data, error} = await db.from("products").select("id,name,description,price,compare_at_price,image_url,category,quantity").eq("status","published").order("created_at",{ascending:false});
+  const {data, error} = await db.from("products").select("id,name,description,price,image_url,category,quantity").eq("status","published").order("created_at",{ascending:false});
   if (error) {
     setMessage(currentLanguage === "ar" ? "تعذر تحميل المنتجات. تحقق من إعدادات Supabase وسياسات القراءة." : "Could not load products. Check Supabase settings and read policies.", true);
     products = [];
@@ -320,41 +270,20 @@ $("sellerBtn").addEventListener("click",async()=>{
 });
 $("productForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  const salePrice = Number($("productPrice").value);
-  const originalInput = $("productOriginalPrice").value.trim();
-  const originalPrice = originalInput === "" ? null : Number(originalInput);
-
-  if (!Number.isFinite(salePrice) || salePrice < 0) {
-    $("productMessage").textContent = currentLanguage === "ar" ? "أدخل سعر بيع صحيحًا أكبر من أو يساوي صفرًا." : "Enter a valid sale price of zero or more.";
-    return;
-  }
-  if (originalInput !== "" && (!Number.isFinite(originalPrice) || originalPrice <= salePrice)) {
-    $("productMessage").textContent = currentLanguage === "ar"
-      ? "السعر قبل الخصم يجب أن يكون أكبر من السعر بعد الخصم."
-      : "The original price must be greater than the discounted sale price.";
-    return;
-  }
-
-  $("productMessage").textContent = currentLanguage === "ar" ? "جارٍ إرسال المنتج..." : "Submitting product...";
+  $("productMessage").textContent="جارٍ إرسال المنتج...";
   const row={
     seller_id:currentUser.id,
     name:$("productName").value.trim(),
     description:$("productDescription").value.trim(),
-    price:salePrice,
-    compare_at_price:originalPrice,
+    price:Number($("productPrice").value),
     quantity:Number($("productQuantity").value),
     category:$("productCategory").value,
     image_url:$("productImage").value.trim() || null,
     status:"pending"
   };
   const {error}=await db.from("products").insert(row);
-  if(error){
-    $("productMessage").textContent=(currentLanguage === "ar" ? "تعذر إضافة المنتج: " : "Could not add product: ")+error.message;
-    return;
-  }
-  $("productMessage").textContent = currentLanguage === "ar"
-    ? "تم إرسال المنتج للمراجعة بنجاح. سيظهر بعد الموافقة عليه."
-    : "Product submitted for review. It will appear after approval.";
+  if(error){$("productMessage").textContent="تعذر إضافة المنتج: "+error.message;return;}
+  $("productMessage").textContent="تم إرسال المنتج للمراجعة بنجاح. سيظهر بعد الموافقة عليه.";
   $("productForm").reset();
 });
 $("searchInput").addEventListener("input",renderProducts);
