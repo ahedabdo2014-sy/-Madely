@@ -80,6 +80,23 @@
       </div>
     </section>
 
+    <section class="section container offers-section" id="offers">
+      <div class="section-heading">
+        <div>
+          <span class="small-title" data-ar="فرص لا تفوّت" data-en="Limited-time opportunities">فرص لا تفوّت</span>
+          <h2 data-ar="عروض وخصومات" data-en="Offers & Discounts">عروض وخصومات</h2>
+        </div>
+        <span class="product-total" id="offersTotal">0 عروض</span>
+      </div>
+      <p class="notice" id="offersMessage" data-ar="اكتشف المنتجات المتاحة بأسعار مخفضة." data-en="Discover products available at discounted prices.">اكتشف المنتجات المتاحة بأسعار مخفضة.</p>
+      <div class="products-grid" id="offersGrid"></div>
+      <div class="empty-message" id="offersEmpty" hidden>
+        <div class="empty-icon">🏷️</div>
+        <h3 data-ar="لا توجد عروض حاليًا" data-en="No offers right now">لا توجد عروض حاليًا</h3>
+        <p data-ar="تابعنا، ستظهر العروض الجديدة هنا عند إضافتها." data-en="Check back later for new offers.">تابعنا، ستظهر العروض الجديدة هنا عند إضافتها.</p>
+      </div>
+    </section>
+
     <section class="section container products-section" id="products">
       <div class="section-heading">
         <div><span class="small-title" data-ar="اكتشف ما يقدمه البائعون" data-en="Discover sellers' products">اكتشف ما يقدمه البائعون</span><h2 data-ar="أحدث المنتجات" data-en="Latest products">أحدث المنتجات</h2></div>
@@ -130,7 +147,8 @@
     <form id="productForm" class="form">
       <label>اسم المنتج<input id="productName" required maxlength="100"></label>
       <label>الوصف<textarea id="productDescription" rows="3" maxlength="1000"></textarea></label>
-      <label>السعر<input id="productPrice" type="number" min="0" step="0.01" required></label>
+      <label>السعر بعد الخصم / سعر البيع<input id="productPrice" type="number" min="0" step="0.01" required></label>
+      <label>السعر قبل الخصم (اختياري)<input id="productOriginalPrice" type="number" min="0" step="0.01" placeholder="اتركه فارغًا إذا لم يوجد خصم"><span class="form-help">إذا كان السعر قبل الخصم أكبر من سعر البيع، سيظهر المنتج تلقائيًا في قسم العروض والخصومات.</span></label>
       <label>الكمية المتاحة<input id="productQuantity" type="number" min="1" step="1" value="1" required></label>
       <label>القسم<select id="productCategory"><option value="fashion">الأزياء</option><option value="electronics">الإلكترونيات</option><option value="home">المنزل</option><option value="accessories">الإكسسوارات</option></select></label>
       <label>رابط صورة المنتج (اختياري)<input id="productImage" type="url" placeholder="https://..."></label>
