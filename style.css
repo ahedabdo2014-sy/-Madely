@@ -190,3 +190,120 @@ body.ltr .hero,body.ltr .seller-section{direction:ltr}
 .favorite-on-image.is-favorite{background:#ffe7ec;border-color:#ffc3cf;color:#d01843}
 .favorite-on-image:disabled{opacity:.6;cursor:wait}
 .favorite-on-image:focus-visible{outline:3px solid #e6a23c;outline-offset:3px}
+/* زر المفضلة في الشريط العلوي */
+.header-favorites-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border: 1px solid #f2cbd3;
+  border-radius: 11px;
+  background: #fff5f7;
+  color: #c2183a;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: .2s;
+}
+
+.header-favorites-btn:hover {
+  background: #ffe5eb;
+  transform: translateY(-2px);
+}
+
+.header-favorites-btn span:first-child {
+  font-size: 18px;
+}
+
+/* مساحة مستقلة للمفضلة */
+.favorites-section {
+  margin-top: 75px;
+  padding: 35px 0 55px;
+  background: #fff8fa;
+  border-top: 1px solid #f5e1e6;
+  border-bottom: 1px solid #f5e1e6;
+  scroll-margin-top: 130px;
+}
+
+.favorites-banner {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 25px;
+  margin-bottom: 25px;
+  background: #fff;
+  border: 1px solid #f3dce2;
+  border-radius: 20px;
+  box-shadow: 0 8px 25px #9b36500a;
+}
+
+.favorites-banner-icon {
+  width: 65px;
+  height: 65px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: #ffe8ee;
+  color: #d01843;
+  font-size: 34px;
+}
+
+.favorites-banner h2 {
+  margin: 4px 0;
+  font-size: 25px;
+}
+
+.favorites-banner p {
+  margin: 0;
+  color: #7c8798;
+  font-size: 13px;
+}
+
+.favorites-count {
+  margin-inline-start: auto;
+  padding: 9px 14px;
+  border-radius: 20px;
+  background: #fff0f3;
+  color: #bd2345;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.favorites-empty .primary-btn {
+  margin-top: 12px;
+}
+
+@media(max-width: 700px) {
+  .header-favorites-btn {
+    padding: 8px 9px;
+    font-size: 12px;
+  }
+
+  .favorites-section {
+    margin-top: 50px;
+    padding: 25px 0 40px;
+  }
+
+  .favorites-banner {
+    flex-wrap: wrap;
+    gap: 13px;
+    padding: 17px;
+  }
+
+  .favorites-banner-icon {
+    width: 52px;
+    height: 52px;
+    font-size: 27px;
+  }
+
+  .favorites-banner h2 {
+    font-size: 20px;
+  }
+
+  .favorites-count {
+    margin-inline-start: 0;
+  }
+}
