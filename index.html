@@ -32,6 +32,7 @@
       <a href="#home" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
       <a href="#categories" data-ar="الأقسام" data-en="Categories">الأقسام</a>
       <a href="#products" data-ar="المنتجات" data-en="Products">المنتجات</a>
+      <a href="#favorites" data-ar="المفضلة ♥" data-en="Favorites ♥">المفضلة ♥</a>
       <a href="#seller" data-ar="بع منتجاتك" data-en="Sell on Madely">بع منتجاتك</a>
     </nav>
   </header>
@@ -66,6 +67,16 @@
       <div class="notice" id="statusMessage" role="status">جاري تحميل المنتجات...</div>
       <div class="products-grid" id="productsGrid"></div>
       <div class="empty-message" id="emptyMessage" hidden><div class="empty-icon">🛍️</div><h3 data-ar="لا توجد منتجات حتى الآن" data-en="No products yet">لا توجد منتجات حتى الآن</h3><p data-ar="كن أول من ينشر منتجه على Madely!" data-en="Be the first to publish a product on Madely!">كن أول من ينشر منتجه على Madely!</p></div>
+    </section>
+
+    <section class="section container favorites-section" id="favorites">
+      <div class="section-heading">
+        <div><span class="small-title" data-ar="منتجاتك المحفوظة" data-en="Your saved products">منتجاتك المحفوظة</span><h2 data-ar="المفضلة ♥" data-en="Favorites ♥">المفضلة ♥</h2></div>
+        <span class="product-total" id="favoritesTotal">0 منتجات</span>
+      </div>
+      <p class="notice" id="favoritesMessage" role="status">سجّل الدخول لحفظ منتجاتك المفضلة.</p>
+      <div class="products-grid" id="favoritesGrid"></div>
+      <div class="empty-message" id="favoritesEmpty" hidden><div class="empty-icon">♡</div><h3 data-ar="لا توجد منتجات في المفضلة" data-en="No favorites yet">لا توجد منتجات في المفضلة</h3><p data-ar="اضغط على القلب في أي منتج لإضافته هنا." data-en="Tap the heart on any product to save it here.">اضغط على القلب في أي منتج لإضافته هنا.</p></div>
     </section>
 
     <section class="seller-section container" id="seller">
@@ -106,7 +117,6 @@
     </form>
     <p class="form-message" id="productMessage"></p>
   </dialog>
-
 
   <dialog id="productDetailsDialog" class="dialog product-details-dialog">
     <form method="dialog" class="dialog-close"><button class="close-btn" aria-label="إغلاق">×</button></form>
