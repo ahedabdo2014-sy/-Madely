@@ -1,4 +1,3 @@
-
 const SUPABASE_URL = "https://xewtvkwiugpprvbodbjn.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_P0fN73qFaduelQR1bl7bpQ_z6KFfGh5";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -38,16 +37,18 @@ function escapeHTML(value = "") {
 }
 
 /* =====================================
-   التنقل بين الرئيسية وصفحة المفضلة
+   التنقل بين المتجر وصفحة المفضلة
 ===================================== */
 
 function updatePageView() {
   const isFavoritesPage = window.location.hash === "#favorites";
 
+  // إظهار صفحة واحدة فقط مع إبقاء الهيدر والفوتر
   document.body.classList.toggle("favorites-page", isFavoritesPage);
 
   document.querySelectorAll(".nav a").forEach(link => {
     const href = link.getAttribute("href");
+
     link.classList.toggle(
       "active",
       isFavoritesPage
@@ -64,6 +65,7 @@ function updatePageView() {
 
 window.addEventListener("hashchange", updatePageView);
 
+// تحديث حالة الصفحة عند الضغط على أي رابط داخلي
 document.addEventListener("click", event => {
   const link = event.target.closest('a[href^="#"]');
   if (!link) return;
