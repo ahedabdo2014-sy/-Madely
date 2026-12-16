@@ -1,3 +1,4 @@
+
 const SUPABASE_URL = "https://xewtvkwiugpprvbodbjn.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_P0fN73qFaduelQR1bl7bpQ_z6KFfGh5";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -46,30 +47,28 @@ function updatePageView() {
   document.body.classList.toggle("favorites-page", isFavoritesPage);
 
   document.querySelectorAll(".nav a").forEach(link => {
+    const href = link.getAttribute("href");
     link.classList.toggle(
       "active",
-      link.getAttribute("href") === (isFavoritesPage ? "#favorites" : window.location.hash || "#home")
+      isFavoritesPage
+        ? href === "#favorites"
+        : href === (window.location.hash || "#home")
     );
   });
 
   if (isFavoritesPage) {
     renderFavorites();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 }
 
 window.addEventListener("hashchange", updatePageView);
 
-document.querySelectorAll('a[href="#favorites"]').forEach(link => {
-  link.addEventListener("click", () => {
-    setTimeout(updatePageView, 0);
-  });
-});
+document.addEventListener("click", event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link) return;
 
-document.querySelectorAll('a[href="#home"], a[href="#products"], a[href="#categories"], a[href="#seller"]').forEach(link => {
-  link.addEventListener("click", () => {
-    setTimeout(updatePageView, 0);
-  });
+  setTimeout(updatePageView, 0);
 });
 
 /* =====================================
@@ -97,7 +96,7 @@ function renderProducts() {
     <article class="product-card" data-details="${escapeHTML(p.id)}" tabindex="0" role="button" aria-label="عرض تفاصيل ${escapeHTML(p.name)}">
       <div class="product-image">
         ${p.image_url
-          ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.parentElement.querySelector('img')?.remove()">`
+          ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.remove()">`
           : "🛍️"}
 
         <button
@@ -213,9 +212,11 @@ async function toggleFavorite(id) {
 
   const alreadySaved = isFavorite(id);
 
-  const button = document.querySelector(`[data-favorite="${CSS.escape(String(id))}"]`);
+  const buttons = document.querySelectorAll(
+    `[data-favorite="${CSS.escape(String(id))}"]`
+  );
 
-  if (button) button.disabled = true;
+  buttons.forEach(button => button.disabled = true);
 
   let result;
 
@@ -240,7 +241,7 @@ async function toggleFavorite(id) {
       result.error.message
     );
 
-    if (button) button.disabled = false;
+    buttons.forEach(button => button.disabled = false);
     return;
   }
 
@@ -294,7 +295,7 @@ function renderFavorites() {
     <article class="product-card" data-details="${escapeHTML(p.id)}" tabindex="0" role="button" aria-label="عرض تفاصيل ${escapeHTML(p.name)}">
       <div class="product-image">
         ${p.image_url
-          ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.parentElement.querySelector('img')?.remove()">`
+          ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.remove()">`
           : "🛍️"}
 
         <button
@@ -522,6 +523,7 @@ async function refreshSession() {
   favorites = [];
   applyLanguage();
   await loadFavorites();
+  updatePageView();
 }
 
 function openAuth() {
