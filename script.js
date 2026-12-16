@@ -1,3 +1,4 @@
+
 const SUPABASE_URL = "https://xewtvkwiugpprvbodbjn.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_P0fN73qFaduelQR1bl7bpQ_z6KFfGh5";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -11,7 +12,7 @@ let isSignup = false;
 let currentUser = null;
 let currentProfile = null;
 
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 const grid = $("productsGrid");
 const statusMessage = $("statusMessage");
 
@@ -28,33 +29,41 @@ function money(value) {
 
 function escapeHTML(value = "") {
   return String(value).replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
 }
 
-/* =====================================
-   التنقل بين المتجر وصفحة المفضلة
-===================================== */
+function discountOf(product) {
+  return Math.min(90, Math.max(0, Number(product.discount_percent || 0)));
+}
+
+function finalPrice(product) {
+  return Number(product.price || 0) * (1 - discountOf(product) / 100);
+}
+
+function priceMarkup(product) {
+  const discount = discountOf(product);
+  if (discount > 0) {
+    return `<div class="price-box">
+      <span class="old-price">${money(product.price)}</span>
+      <span class="new-price">${money(finalPrice(product))}</span>
+    </div>`;
+  }
+  return `<span class="normal-price">${money(product.price)}</span>`;
+}
+
+function discountBadge(product) {
+  const discount = discountOf(product);
+  return discount > 0 ? `<span class="discount-badge">${currentLanguage === "ar" ? `خصم ${discount}%` : `${discount}% OFF`}</span>` : "";
+}
 
 function updatePageView() {
   const isFavoritesPage = window.location.hash === "#favorites";
-
-  // إظهار صفحة واحدة فقط مع إبقاء الهيدر والفوتر
   document.body.classList.toggle("favorites-page", isFavoritesPage);
 
   document.querySelectorAll(".nav a").forEach(link => {
     const href = link.getAttribute("href");
-
-    link.classList.toggle(
-      "active",
-      isFavoritesPage
-        ? href === "#favorites"
-        : href === (window.location.hash || "#home")
-    );
+    link.classList.toggle("active", isFavoritesPage ? href === "#favorites" : href === (window.location.hash || "#home"));
   });
 
   if (isFavoritesPage) {
@@ -64,92 +73,56 @@ function updatePageView() {
 }
 
 window.addEventListener("hashchange", updatePageView);
-
-// تحديث حالة الصفحة عند الضغط على أي رابط داخلي
 document.addEventListener("click", event => {
   const link = event.target.closest('a[href^="#"]');
-  if (!link) return;
-
-  setTimeout(updatePageView, 0);
+  if (link) setTimeout(updatePageView, 0);
 });
 
-/* =====================================
-   عرض المنتجات
-===================================== */
-
-function renderProducts() {
-  const query = $("searchInput").value.trim().toLocaleLowerCase();
-
-  const shown = products.filter(p => {
-    const categoryMatch = activeCategory === "all" || p.category === activeCategory;
-    const name = String(p.name || "").toLocaleLowerCase();
-    const description = String(p.description || "").toLocaleLowerCase();
-
-    return categoryMatch && (!query || name.includes(query) || description.includes(query));
-  });
-
-  $("productTotal").textContent = currentLanguage === "ar"
-    ? `${shown.length} منتجات`
-    : `${shown.length} products`;
-
-  $("emptyMessage").hidden = shown.length !== 0;
-
-  grid.innerHTML = shown.map(p => `
-    <article class="product-card" data-details="${escapeHTML(p.id)}" tabindex="0" role="button" aria-label="عرض تفاصيل ${escapeHTML(p.name)}">
+function productCard(p, favoriteStyle = false) {
+  const favorite = isFavorite(p.id);
+  const quantity = Number(p.quantity ?? 0);
+  return `
+    <article class="product-card ${discountOf(p) ? "offer-card" : ""}" data-details="${escapeHTML(p.id)}" tabindex="0" role="button">
       <div class="product-image">
-        ${p.image_url
-          ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.remove()">`
-          : "🛍️"}
-
-        <button
-          class="favorite-toggle favorite-on-image ${isFavorite(p.id) ? "is-favorite" : ""}"
-          type="button"
-          data-favorite="${escapeHTML(p.id)}"
-          aria-label="${isFavorite(p.id) ? "إزالة من المفضلة" : "إضافة للمفضلة"}"
-          aria-pressed="${isFavorite(p.id)}"
-          title="${isFavorite(p.id) ? "إزالة من المفضلة" : "إضافة للمفضلة"}"
-        >${isFavorite(p.id) ? "♥" : "♡"}</button>
+        ${p.image_url ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.remove()">` : "🛍️"}
+        ${discountBadge(p)}
+        <button class="favorite-toggle favorite-on-image ${favorite ? "is-favorite" : ""}" type="button"
+          data-favorite="${escapeHTML(p.id)}" aria-pressed="${favorite}">${favorite ? "♥" : "♡"}</button>
       </div>
-
       <div class="product-info">
         <h3>${escapeHTML(p.name)}</h3>
         <p>${escapeHTML(p.description || (currentLanguage === "ar" ? "منتج مميز على Madely" : "A great product on Madely"))}</p>
-
-        <div class="stock-label">
-          ${Number(p.quantity ?? 0) > 0 ? `المتبقي: ${Number(p.quantity)} قطعة` : "نفدت الكمية"}
-        </div>
-
+        ${!favoriteStyle ? `<div class="stock-label">${quantity > 0 ? (currentLanguage === "ar" ? `المتبقي: ${quantity} قطعة` : `${quantity} left`) : (currentLanguage === "ar" ? "نفدت الكمية" : "Out of stock")}</div>` : ""}
         <div class="product-bottom">
-          <span class="price">${money(p.price)}</span>
-          <button class="add-cart" data-add="${escapeHTML(p.id)}" ${Number(p.quantity ?? 0) <= 0 ? "disabled" : ""}>
+          ${priceMarkup(p)}
+          <button class="add-cart" data-add="${escapeHTML(p.id)}" ${quantity <= 0 ? "disabled" : ""}>
             ${currentLanguage === "ar" ? "أضف للسلة" : "Add to cart"}
           </button>
         </div>
       </div>
-    </article>
-  `).join("");
+    </article>`;
+}
 
-  grid.querySelectorAll("[data-add]").forEach(btn => {
+function bindProductGrid(target) {
+  target.querySelectorAll("[data-add]").forEach(btn => {
     btn.addEventListener("click", e => {
       e.stopPropagation();
       addToCart(btn.dataset.add);
     });
   });
 
-  grid.querySelectorAll("[data-favorite]").forEach(btn => {
+  target.querySelectorAll("[data-favorite]").forEach(btn => {
     btn.addEventListener("click", e => {
       e.stopPropagation();
       toggleFavorite(btn.dataset.favorite);
     });
   });
 
-  grid.querySelectorAll("[data-details]").forEach(card => {
+  target.querySelectorAll("[data-details]").forEach(card => {
     const open = () => showProductDetails(card.dataset.details);
-
     card.addEventListener("click", e => {
       if (!e.target.closest("button")) open();
     });
-
     card.addEventListener("keydown", e => {
       if ((e.key === "Enter" || e.key === " ") && e.target === card) {
         e.preventDefault();
@@ -157,36 +130,53 @@ function renderProducts() {
       }
     });
   });
+}
 
+function renderProducts() {
+  const query = $("searchInput").value.trim().toLocaleLowerCase();
+  const shown = products.filter(p => {
+    const categoryMatch = activeCategory === "all" || p.category === activeCategory;
+    const name = String(p.name || "").toLocaleLowerCase();
+    const description = String(p.description || "").toLocaleLowerCase();
+    return categoryMatch && (!query || name.includes(query) || description.includes(query));
+  });
+
+  $("productTotal").textContent = currentLanguage === "ar" ? `${shown.length} منتجات` : `${shown.length} products`;
+  $("emptyMessage").hidden = shown.length !== 0;
+  grid.innerHTML = shown.map(p => productCard(p)).join("");
+  bindProductGrid(grid);
   renderFavorites();
+  renderOffers();
+}
+
+function renderOffers() {
+  const offersGrid = $("offersGrid");
+  if (!offersGrid) return;
+
+  const offers = products.filter(p => discountOf(p) > 0);
+  $("offersTotal").textContent = currentLanguage === "ar" ? `${offers.length} عروض` : `${offers.length} offers`;
+  $("offersEmpty").hidden = offers.length !== 0;
+  offersGrid.innerHTML = offers.map(p => productCard(p)).join("");
+  bindProductGrid(offersGrid);
 }
 
 function isFavorite(id) {
   return favorites.some(item => String(item.product_id) === String(id));
 }
 
-/* =====================================
-   تحميل المفضلة من Supabase
-===================================== */
-
 async function loadFavorites() {
   favorites = [];
-
   if (!currentUser) {
     renderFavorites();
     return;
   }
 
-  const { data, error } = await db
-    .from("favorites")
-    .select("product_id")
-    .eq("user_id", currentUser.id);
+  const { data, error } = await db.from("favorites").select("product_id").eq("user_id", currentUser.id);
 
   if (error) {
     $("favoritesMessage").textContent = currentLanguage === "ar"
       ? "تعذر تحميل المفضلة. تأكد من إعدادات جدول favorites."
       : "Could not load favorites. Check the favorites table.";
-
     renderFavorites();
     return;
   }
@@ -195,94 +185,54 @@ async function loadFavorites() {
   renderProducts();
 }
 
-/* =====================================
-   إضافة أو إزالة منتج من المفضلة
-===================================== */
-
 async function toggleFavorite(id) {
   if (!currentUser) {
     isSignup = false;
     configureAuthMode();
     openAuth();
-
     $("authMessage").textContent = currentLanguage === "ar"
       ? "سجّل الدخول أولاً لإضافة المنتجات إلى المفضلة."
       : "Please log in to save favorites.";
-
     return;
   }
 
   const alreadySaved = isFavorite(id);
-
-  const buttons = document.querySelectorAll(
-    `[data-favorite="${CSS.escape(String(id))}"]`
-  );
-
+  const buttons = document.querySelectorAll(`[data-favorite="${CSS.escape(String(id))}"]`);
   buttons.forEach(button => button.disabled = true);
 
-  let result;
-
-  if (alreadySaved) {
-    result = await db
-      .from("favorites")
-      .delete()
-      .eq("user_id", currentUser.id)
-      .eq("product_id", id);
-  } else {
-    result = await db
-      .from("favorites")
-      .insert({
-        user_id: currentUser.id,
-        product_id: id
-      });
-  }
+  const result = alreadySaved
+    ? await db.from("favorites").delete().eq("user_id", currentUser.id).eq("product_id", id)
+    : await db.from("favorites").insert({ user_id: currentUser.id, product_id: id });
 
   if (result.error) {
-    alert(
-      (currentLanguage === "ar" ? "تعذر تحديث المفضلة: " : "Could not update favorites: ") +
-      result.error.message
-    );
-
+    alert((currentLanguage === "ar" ? "تعذر تحديث المفضلة: " : "Could not update favorites: ") + result.error.message);
     buttons.forEach(button => button.disabled = false);
     return;
   }
 
-  if (alreadySaved) {
-    favorites = favorites.filter(item => String(item.product_id) !== String(id));
-  } else {
-    favorites.push({ product_id: id });
-  }
+  favorites = alreadySaved
+    ? favorites.filter(item => String(item.product_id) !== String(id))
+    : [...favorites, { product_id: id }];
 
   renderProducts();
 }
 
-/* =====================================
-   عرض المنتجات المحفوظة فقط
-===================================== */
-
 function renderFavorites() {
   const favoritesGrid = $("favoritesGrid");
   if (!favoritesGrid) return;
-
   const message = $("favoritesMessage");
 
   if (!currentUser) {
     message.textContent = currentLanguage === "ar"
       ? "سجّل الدخول لحفظ منتجاتك المفضلة وعرضها هنا."
       : "Log in to save and view your favorite products here.";
-
     favoritesGrid.innerHTML = "";
     $("favoritesEmpty").hidden = true;
-
-    $("favoritesTotal").textContent = currentLanguage === "ar"
-      ? "0 منتجات"
-      : "0 products";
-
+    $("favoritesTotal").textContent = currentLanguage === "ar" ? "0 منتجات" : "0 products";
     return;
   }
 
   message.textContent = "";
-
   const savedProducts = favorites
     .map(item => products.find(p => String(p.id) === String(item.product_id)))
     .filter(Boolean);
@@ -290,73 +240,10 @@ function renderFavorites() {
   $("favoritesTotal").textContent = currentLanguage === "ar"
     ? `${savedProducts.length} منتجات`
     : `${savedProducts.length} products`;
-
   $("favoritesEmpty").hidden = savedProducts.length !== 0;
-
-  favoritesGrid.innerHTML = savedProducts.map(p => `
-    <article class="product-card" data-details="${escapeHTML(p.id)}" tabindex="0" role="button" aria-label="عرض تفاصيل ${escapeHTML(p.name)}">
-      <div class="product-image">
-        ${p.image_url
-          ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.remove()">`
-          : "🛍️"}
-
-        <button
-          class="favorite-toggle favorite-on-image is-favorite"
-          type="button"
-          data-favorite="${escapeHTML(p.id)}"
-          aria-label="إزالة من المفضلة"
-          aria-pressed="true"
-          title="إزالة من المفضلة"
-        >♥</button>
-      </div>
-
-      <div class="product-info">
-        <h3>${escapeHTML(p.name)}</h3>
-        <p>${escapeHTML(p.description || "")}</p>
-
-        <div class="product-bottom">
-          <span class="price">${money(p.price)}</span>
-          <button class="add-cart" data-add="${escapeHTML(p.id)}" ${Number(p.quantity ?? 0) <= 0 ? "disabled" : ""}>
-            ${currentLanguage === "ar" ? "أضف للسلة" : "Add to cart"}
-          </button>
-        </div>
-      </div>
-    </article>
-  `).join("");
-
-  favoritesGrid.querySelectorAll("[data-add]").forEach(btn => {
-    btn.addEventListener("click", e => {
-      e.stopPropagation();
-      addToCart(btn.dataset.add);
-    });
-  });
-
-  favoritesGrid.querySelectorAll("[data-favorite]").forEach(btn => {
-    btn.addEventListener("click", e => {
-      e.stopPropagation();
-      toggleFavorite(btn.dataset.favorite);
-    });
-  });
-
-  favoritesGrid.querySelectorAll("[data-details]").forEach(card => {
-    card.addEventListener("click", e => {
-      if (!e.target.closest("button")) {
-        showProductDetails(card.dataset.details);
-      }
-    });
-
-    card.addEventListener("keydown", e => {
-      if ((e.key === "Enter" || e.key === " ") && e.target === card) {
-        e.preventDefault();
-        showProductDetails(card.dataset.details);
-      }
-    });
-  });
+  favoritesGrid.innerHTML = savedProducts.map(p => productCard(p, true)).join("");
+  bindProductGrid(favoritesGrid);
 }
-
-/* =====================================
-   تفاصيل المنتج
-===================================== */
 
 function showProductDetails(id) {
   const p = products.find(item => String(item.id) === String(id));
@@ -365,21 +252,17 @@ function showProductDetails(id) {
   $("productDetailsContent").innerHTML = `
     <div class="details-image">
       ${p.image_url ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}">` : "🛍️"}
+      ${discountBadge(p)}
     </div>
-
     <h2>${escapeHTML(p.name)}</h2>
     <p class="details-description">${escapeHTML(p.description || "لا يوجد وصف لهذا المنتج.")}</p>
-    <p class="details-price">${money(p.price)}</p>
-    <p class="stock-label">القطع المتبقية: ${Math.max(0, Number(p.quantity ?? 0))}</p>
-
+    <p class="details-price">${priceMarkup(p)}</p>
+    ${discountOf(p) ? `<p class="stock-label">${currentLanguage === "ar" ? `وفرت ${money(Number(p.price) - finalPrice(p))}` : `You save ${money(Number(p.price) - finalPrice(p))}`}</p>` : ""}
+    <p class="stock-label">${currentLanguage === "ar" ? `القطع المتبقية: ${Math.max(0, Number(p.quantity ?? 0))}` : `Available: ${Math.max(0, Number(p.quantity ?? 0))}`}</p>
     <button class="favorite-toggle ${isFavorite(p.id) ? "is-favorite" : ""}" id="detailsFavorite" type="button">
       ${isFavorite(p.id) ? "♥ إزالة من المفضلة" : "♡ أضف للمفضلة"}
     </button>
-
-    <button class="primary-btn full" id="detailsAddCart" ${Number(p.quantity ?? 0) <= 0 ? "disabled" : ""}>
-      أضف للسلة
-    </button>
-  `;
+    <button class="primary-btn full" id="detailsAddCart" ${Number(p.quantity ?? 0) <= 0 ? "disabled" : ""}>أضف للسلة</button>`;
 
   $("detailsFavorite").addEventListener("click", async () => {
     await toggleFavorite(p.id);
@@ -394,46 +277,31 @@ function showProductDetails(id) {
   $("productDetailsDialog").showModal();
 }
 
-/* =====================================
-   تحميل المنتجات
-===================================== */
-
 async function loadProducts() {
   setMessage(currentLanguage === "ar" ? "جاري تحميل المنتجات..." : "Loading products...");
 
-  const { data, error } = await db
-    .from("products")
-    .select("id,name,description,price,image_url,category,quantity")
+  const { data, error } = await db.from("products")
+    .select("id,name,description,price,image_url,category,quantity,discount_percent")
     .eq("status", "published")
     .order("created_at", { ascending: false });
 
   if (error) {
-    setMessage(
-      currentLanguage === "ar"
-        ? "تعذر تحميل المنتجات. تحقق من إعدادات Supabase وسياسات القراءة."
-        : "Could not load products. Check Supabase settings and read policies.",
-      true
-    );
-
+    setMessage(currentLanguage === "ar"
+      ? "تعذر تحميل المنتجات. تحقق من إعدادات Supabase وسياسات القراءة."
+      : "Could not load products. Check Supabase settings and read policies.", true);
     products = [];
   } else {
     products = data || [];
     setMessage("");
   }
-
   renderProducts();
 }
-
-/* =====================================
-   سلة المشتريات
-===================================== */
 
 function addToCart(id) {
   const product = products.find(p => String(p.id) === String(id));
   if (!product) return;
 
   const inCart = cart.filter(item => String(item.id) === String(id)).length;
-
   if (inCart >= Number(product.quantity ?? 0)) {
     alert("عذرًا، لا توجد كمية إضافية متاحة من هذا المنتج.");
     return;
@@ -449,17 +317,13 @@ function renderCart() {
     ? cart.map((p, i) => `
       <div class="cart-row">
         <span>${escapeHTML(p.name)}</span>
-        <b>${money(p.price)}</b>
+        <b>${money(finalPrice(p))}</b>
         <button class="remove-cart" data-index="${i}" aria-label="حذف">×</button>
-      </div>
-    `).join("")
+      </div>`).join("")
     : `<p class="muted">السلة فارغة. يرجى اختيار بعض المنتجات لدعم Madely.</p>`;
 
-  const subtotal = cart.reduce((sum, p) => sum + Number(p.price || 0), 0);
-
-  const delivery = document.querySelector('input[name="deliveryMethod"]:checked')?.value === "pickup"
-    ? 0
-    : 75;
+  const subtotal = cart.reduce((sum, p) => sum + finalPrice(p), 0);
+  const delivery = document.querySelector('input[name="deliveryMethod"]:checked')?.value === "pickup" ? 0 : 75;
 
   $("productsSubtotal").textContent = money(subtotal);
   $("deliveryFee").textContent = money(delivery);
@@ -474,14 +338,9 @@ function renderCart() {
   });
 }
 
-/* =====================================
-   اللغة
-===================================== */
-
 function applyLanguage() {
   document.documentElement.lang = currentLanguage;
   document.documentElement.dir = currentLanguage === "ar" ? "rtl" : "ltr";
-
   document.body.classList.toggle("ltr", currentLanguage === "en");
 
   document.querySelectorAll("[data-ar][data-en]").forEach(el => {
@@ -497,26 +356,18 @@ function applyLanguage() {
     : (currentLanguage === "ar" ? "دخول / حساب جديد" : "Login / Sign up");
 
   $("langBtn").textContent = currentLanguage === "ar" ? "EN" : "عربي";
-
   renderProducts();
 }
 
-/* =====================================
-   تسجيل الدخول والجلسة
-===================================== */
-
 async function refreshSession() {
   const { data: { session } } = await db.auth.getSession();
-
   currentUser = session?.user || null;
 
   if (currentUser) {
-    const { data } = await db
-      .from("profiles")
+    const { data } = await db.from("profiles")
       .select("id,full_name,account_type")
       .eq("id", currentUser.id)
       .maybeSingle();
-
     currentProfile = data || null;
   } else {
     currentProfile = null;
@@ -555,19 +406,13 @@ $("authForm").addEventListener("submit", async e => {
 
   const email = $("email").value.trim();
   const password = $("password").value;
-
   let result;
 
   if (isSignup) {
     result = await db.auth.signUp({
       email,
       password,
-      options: {
-        data: {
-          full_name: $("fullName").value.trim(),
-          account_type: $("accountType").value
-        }
-      }
+      options: { data: { full_name: $("fullName").value.trim(), account_type: $("accountType").value } }
     });
   } else {
     result = await db.auth.signInWithPassword({ email, password });
@@ -579,8 +424,7 @@ $("authForm").addEventListener("submit", async e => {
   }
 
   if (isSignup) {
-    $("authMessage").textContent =
-      "تم إنشاء الحساب. إذا طُلب منك تأكيد البريد، افتح رسالة التأكيد ثم سجّل الدخول.";
+    $("authMessage").textContent = "تم إنشاء الحساب. إذا طُلب منك تأكيد البريد، افتح رسالة التأكيد ثم سجّل الدخول.";
   } else {
     $("authMessage").textContent = "تم تسجيل الدخول بنجاح.";
     await refreshSession();
@@ -601,10 +445,6 @@ $("loginBtn").addEventListener("click", async () => {
   }
 });
 
-/* =====================================
-   إضافة المنتجات للبائع
-===================================== */
-
 $("sellerBtn").addEventListener("click", async () => {
   if (!currentUser) {
     isSignup = false;
@@ -615,7 +455,7 @@ $("sellerBtn").addEventListener("click", async () => {
   }
 
   if (!currentProfile || currentProfile.account_type !== "seller") {
-    alert("هذا الحساب ليس حساب بائع. سجّل بحساب account_type الخاص به seller.");
+    alert("هذا الحساب ليس حساب بائع. سجّل بحساب بائع.");
     return;
   }
 
@@ -627,11 +467,18 @@ $("productForm").addEventListener("submit", async e => {
   e.preventDefault();
   $("productMessage").textContent = "جارٍ إرسال المنتج...";
 
+  const discount = Number($("productDiscount").value || 0);
+  if (!Number.isFinite(discount) || discount < 0 || discount > 90) {
+    $("productMessage").textContent = "نسبة الخصم يجب أن تكون بين 0 و90.";
+    return;
+  }
+
   const row = {
     seller_id: currentUser.id,
     name: $("productName").value.trim(),
     description: $("productDescription").value.trim(),
     price: Number($("productPrice").value),
+    discount_percent: discount,
     quantity: Number($("productQuantity").value),
     category: $("productCategory").value,
     image_url: $("productImage").value.trim() || null,
@@ -639,7 +486,6 @@ $("productForm").addEventListener("submit", async e => {
   };
 
   const { error } = await db.from("products").insert(row);
-
   if (error) {
     $("productMessage").textContent = "تعذر إضافة المنتج: " + error.message;
     return;
@@ -647,11 +493,8 @@ $("productForm").addEventListener("submit", async e => {
 
   $("productMessage").textContent = "تم إرسال المنتج للمراجعة بنجاح. سيظهر بعد الموافقة عليه.";
   $("productForm").reset();
+  $("productDiscount").value = "0";
 });
-
-/* =====================================
-   البحث والأقسام
-===================================== */
 
 $("searchInput").addEventListener("input", renderProducts);
 
@@ -663,10 +506,6 @@ document.querySelectorAll(".category").forEach(btn => {
     renderProducts();
   });
 });
-
-/* =====================================
-   تغيير اللغة والسلة
-===================================== */
 
 $("langBtn").addEventListener("click", () => {
   currentLanguage = currentLanguage === "ar" ? "en" : "ar";
@@ -682,10 +521,6 @@ document.querySelectorAll('input[name="deliveryMethod"]').forEach(input => {
   input.addEventListener("change", renderCart);
 });
 
-/* =====================================
-   إتمام الطلب
-===================================== */
-
 $("checkoutButton").addEventListener("click", async () => {
   const button = $("checkoutButton");
   const message = $("checkoutMessage");
@@ -694,12 +529,10 @@ $("checkoutButton").addEventListener("click", async () => {
     message.textContent = "السلة فارغة.";
     return;
   }
-
   if (!currentUser) {
     message.textContent = "يرجى تسجيل الدخول أولاً قبل إرسال الطلب.";
     return;
   }
-
   if (!currentProfile || !["buyer", "seller"].includes(currentProfile.account_type)) {
     message.textContent = "تعذر تحديد نوع حسابك. سجّل الخروج ثم ادخل مرة أخرى.";
     return;
@@ -708,7 +541,6 @@ $("checkoutButton").addEventListener("click", async () => {
   const customerName = $("customerName").value.trim();
   const phone = $("customerPhone").value.trim();
   const address = $("customerAddress").value.trim();
-
   const deliveryMethod = document.querySelector('input[name="deliveryMethod"]:checked')?.value;
   const payment = document.querySelector('input[name="paymentMethod"]:checked')?.value;
 
@@ -716,40 +548,30 @@ $("checkoutButton").addEventListener("click", async () => {
     message.textContent = "يرجى إدخال الاسم ورقم الهاتف.";
     return;
   }
-
   if (deliveryMethod === "delivery" && !address) {
     message.textContent = "يرجى إدخال عنوان التوصيل بالتفصيل.";
     return;
   }
-
-  if (deliveryMethod !== "delivery" && deliveryMethod !== "pickup") {
+  if (!["delivery", "pickup"].includes(deliveryMethod)) {
     message.textContent = "يرجى اختيار طريقة استلام صحيحة.";
     return;
   }
-
   if (payment !== "cod") {
     message.textContent = "الدفع الإلكتروني غير مفعّل حالياً. اختر الدفع عند الاستلام.";
     return;
   }
 
   const quantities = new Map();
-
   for (const product of cart) {
     const id = Number(product.id);
-
     if (!Number.isSafeInteger(id) || id <= 0) {
       message.textContent = "تعذر قراءة أحد المنتجات في السلة. أفرغ السلة وأضف المنتجات مرة أخرى.";
       return;
     }
-
     quantities.set(id, (quantities.get(id) || 0) + 1);
   }
 
-  const items = Array.from(quantities, ([product_id, quantity]) => ({
-    product_id,
-    quantity
-  }));
-
+  const items = Array.from(quantities, ([product_id, quantity]) => ({ product_id, quantity }));
   button.disabled = true;
   button.textContent = "جارٍ إرسال الطلب...";
   message.textContent = "جارٍ التحقق من الكميات وحفظ طلبك...";
@@ -764,7 +586,6 @@ $("checkoutButton").addEventListener("click", async () => {
     });
 
     if (error) throw error;
-
     if (!data || data.success !== true || !data.order_id) {
       throw new Error("لم نتلقَّ تأكيداً واضحاً من قاعدة البيانات. تحقق من الطلبات قبل إعادة المحاولة.");
     }
@@ -772,10 +593,7 @@ $("checkoutButton").addEventListener("click", async () => {
     cart = [];
     $("cartCount").textContent = "0";
     renderCart();
-
-    message.textContent =
-      `تم إرسال طلبك بنجاح! رقم الطلب: ${data.order_id} — الإجمالي: ${money(data.total)}. الدفع عند الاستلام.`;
-
+    message.textContent = `تم إرسال طلبك بنجاح! رقم الطلب: ${data.order_id} — الإجمالي: ${money(data.total)}. الدفع عند الاستلام.`;
     await loadProducts();
   } catch (error) {
     console.error("Checkout error:", error);
@@ -791,10 +609,6 @@ $("clearCart").addEventListener("click", () => {
   $("cartCount").textContent = "0";
   renderCart();
 });
-
-/* =====================================
-   مراقبة تسجيل الدخول وبدء الموقع
-===================================== */
 
 db.auth.onAuthStateChange(() => {
   setTimeout(refreshSession, 0);
