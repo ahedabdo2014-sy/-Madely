@@ -36,6 +36,46 @@ function escapeHTML(value = "") {
   }[c]));
 }
 
+/* =====================================
+   التنقل بين الرئيسية وصفحة المفضلة
+===================================== */
+
+function updatePageView() {
+  const isFavoritesPage = window.location.hash === "#favorites";
+
+  document.body.classList.toggle("favorites-page", isFavoritesPage);
+
+  document.querySelectorAll(".nav a").forEach(link => {
+    link.classList.toggle(
+      "active",
+      link.getAttribute("href") === (isFavoritesPage ? "#favorites" : window.location.hash || "#home")
+    );
+  });
+
+  if (isFavoritesPage) {
+    renderFavorites();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
+window.addEventListener("hashchange", updatePageView);
+
+document.querySelectorAll('a[href="#favorites"]').forEach(link => {
+  link.addEventListener("click", () => {
+    setTimeout(updatePageView, 0);
+  });
+});
+
+document.querySelectorAll('a[href="#home"], a[href="#products"], a[href="#categories"], a[href="#seller"]').forEach(link => {
+  link.addEventListener("click", () => {
+    setTimeout(updatePageView, 0);
+  });
+});
+
+/* =====================================
+   عرض المنتجات
+===================================== */
+
 function renderProducts() {
   const query = $("searchInput").value.trim().toLocaleLowerCase();
 
@@ -124,6 +164,10 @@ function isFavorite(id) {
   return favorites.some(item => String(item.product_id) === String(id));
 }
 
+/* =====================================
+   تحميل المفضلة من Supabase
+===================================== */
+
 async function loadFavorites() {
   favorites = [];
 
@@ -139,8 +183,8 @@ async function loadFavorites() {
 
   if (error) {
     $("favoritesMessage").textContent = currentLanguage === "ar"
-      ? "تعذر تحميل المفضلة. تأكد من إنشاء جدول favorites وسياساته."
-      : "Could not load favorites. Check the favorites table and its policies.";
+      ? "تعذر تحميل المفضلة. تأكد من إعدادات جدول favorites."
+      : "Could not load favorites. Check the favorites table.";
 
     renderFavorites();
     return;
@@ -149,6 +193,10 @@ async function loadFavorites() {
   favorites = data || [];
   renderProducts();
 }
+
+/* =====================================
+   إضافة أو إزالة منتج من المفضلة
+===================================== */
 
 async function toggleFavorite(id) {
   if (!currentUser) {
@@ -204,6 +252,10 @@ async function toggleFavorite(id) {
 
   renderProducts();
 }
+
+/* =====================================
+   عرض المنتجات المحفوظة فقط
+===================================== */
 
 function renderFavorites() {
   const favoritesGrid = $("favoritesGrid");
@@ -299,6 +351,10 @@ function renderFavorites() {
   });
 }
 
+/* =====================================
+   تفاصيل المنتج
+===================================== */
+
 function showProductDetails(id) {
   const p = products.find(item => String(item.id) === String(id));
   if (!p) return;
@@ -335,6 +391,10 @@ function showProductDetails(id) {
   $("productDetailsDialog").showModal();
 }
 
+/* =====================================
+   تحميل المنتجات
+===================================== */
+
 async function loadProducts() {
   setMessage(currentLanguage === "ar" ? "جاري تحميل المنتجات..." : "Loading products...");
 
@@ -360,6 +420,10 @@ async function loadProducts() {
 
   renderProducts();
 }
+
+/* =====================================
+   سلة المشتريات
+===================================== */
 
 function addToCart(id) {
   const product = products.find(p => String(p.id) === String(id));
@@ -407,6 +471,10 @@ function renderCart() {
   });
 }
 
+/* =====================================
+   اللغة
+===================================== */
+
 function applyLanguage() {
   document.documentElement.lang = currentLanguage;
   document.documentElement.dir = currentLanguage === "ar" ? "rtl" : "ltr";
@@ -429,6 +497,10 @@ function applyLanguage() {
 
   renderProducts();
 }
+
+/* =====================================
+   تسجيل الدخول والجلسة
+===================================== */
 
 async function refreshSession() {
   const { data: { session } } = await db.auth.getSession();
@@ -525,6 +597,10 @@ $("loginBtn").addEventListener("click", async () => {
   }
 });
 
+/* =====================================
+   إضافة المنتجات للبائع
+===================================== */
+
 $("sellerBtn").addEventListener("click", async () => {
   if (!currentUser) {
     isSignup = false;
@@ -569,6 +645,10 @@ $("productForm").addEventListener("submit", async e => {
   $("productForm").reset();
 });
 
+/* =====================================
+   البحث والأقسام
+===================================== */
+
 $("searchInput").addEventListener("input", renderProducts);
 
 document.querySelectorAll(".category").forEach(btn => {
@@ -579,6 +659,10 @@ document.querySelectorAll(".category").forEach(btn => {
     renderProducts();
   });
 });
+
+/* =====================================
+   تغيير اللغة والسلة
+===================================== */
 
 $("langBtn").addEventListener("click", () => {
   currentLanguage = currentLanguage === "ar" ? "en" : "ar";
@@ -593,6 +677,10 @@ $("cartBtn").addEventListener("click", () => {
 document.querySelectorAll('input[name="deliveryMethod"]').forEach(input => {
   input.addEventListener("change", renderCart);
 });
+
+/* =====================================
+   إتمام الطلب
+===================================== */
 
 $("checkoutButton").addEventListener("click", async () => {
   const button = $("checkoutButton");
@@ -700,9 +788,14 @@ $("clearCart").addEventListener("click", () => {
   renderCart();
 });
 
+/* =====================================
+   مراقبة تسجيل الدخول وبدء الموقع
+===================================== */
+
 db.auth.onAuthStateChange(() => {
   setTimeout(refreshSession, 0);
 });
 
 configureAuthMode();
+updatePageView();
 refreshSession().then(loadProducts);
